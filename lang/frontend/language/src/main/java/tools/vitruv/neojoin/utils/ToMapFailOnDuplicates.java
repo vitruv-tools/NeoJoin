@@ -79,7 +79,7 @@ class ToMapFailOnDuplicates<K, V, E extends Exception> implements Collector<Pair
 
     @Override
     public Set<Characteristics> characteristics() {
-        return Set.of(Characteristics.UNORDERED, Characteristics.CONCURRENT);
+        return Set.of(Characteristics.UNORDERED);
     }
 
     private static <K, V, E extends Exception> boolean isFailure(ArrayList<Map<K, V>> container) {
