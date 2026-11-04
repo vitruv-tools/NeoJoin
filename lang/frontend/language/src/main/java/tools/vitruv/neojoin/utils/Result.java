@@ -90,7 +90,9 @@ public sealed interface Result<T extends @Nullable Object, E extends Throwable> 
 
 		@Override
         public boolean equals(Object other) {
-            return other instanceof Result.Success success && success.value().equals(this.value());
+            return other instanceof Result.Success success &&
+                (success.value() == null && this.value() == null ||
+                success.value() != null && success.value().equals(this.value()));
         }
     }
 
