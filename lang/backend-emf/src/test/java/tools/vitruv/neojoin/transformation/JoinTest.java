@@ -2,10 +2,7 @@ package tools.vitruv.neojoin.transformation;
 
 import org.junit.jupiter.api.Test;
 
-import static org.junit.jupiter.api.Assertions.assertDoesNotThrow;
 import static tools.vitruv.neojoin.transformation.InstanceModelAssertions.assertThat;
-
-import java.io.IOException;
 
 @SuppressWarnings("unchecked")
 public class JoinTest extends DefaultTransformationTest {
@@ -289,21 +286,47 @@ public class JoinTest extends DefaultTransformationTest {
     }
 
     @Test
-    void shortCycleEvaluationOfJoinWithMultipleConditions() {
-        /* If the address is null s.address.length can not be evaluated causing a NullPointerException.
-         * Thus, this test can only pass if the second condition is evaluated lazy.
-         * (Brauhaus in the test data has address=null)*/
-
-        assertDoesNotThrow(() ->
-            transform("""
+    void joinWithMultipleConditionsWithNullCheck() {
+        var result = transform("""
                 from Restaurant r
                 join Restaurant s
                     on s.address !== null
                     on s.address.length > 3
                 create Place {
-                    r.name
+                    a := r.name
+                    b := s.name
                 }
-            """)
-        );
+           """);
+
+        assertThat(result)
+            .hasInstance("Place",
+                and(attribute("a", "Pizzeria Toni"), attribute("a", "Pizzeria Toni")))
+            .hasInstance(
+                "Place",
+                and(attribute("a", "Brauhaus"), attribute("b", "Pizzeria Toni"))
+            )
+            .hasNoMoreInstances();
+    }
+
+    @Test
+    void joinOnNotNullAndSecondCondition() {
+        var result = transform("""
+            from Restaurant r
+            join Restaurant s
+                on s.address !== null && s.address.length > 3
+            create Place {
+                a := r.name
+                b := s.name
+            }
+        """);
+
+        assertThat(result)
+            .hasInstance("Place",
+                and(attribute("a", "Pizzeria Toni"), attribute("a", "Pizzeria Toni")))
+            .hasInstance(
+                "Place",
+                and(attribute("a", "Brauhaus"), attribute("b", "Pizzeria Toni"))
+            )
+            .hasNoMoreInstances();
     }
 }

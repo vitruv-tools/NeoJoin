@@ -71,6 +71,19 @@ public class BasicTest extends DefaultTransformationTest {
             .hasNoMoreInstances();
     }
 
+   @Test
+    void multipleConditionsWithNullCheck() {
+        var result = transform("""
+            from Restaurant r
+            where r.address !== null
+            where r.address.length > 100
+            create { r.name }
+            """);
+
+        assertThat(result)
+            .hasNoMoreInstances();
+    }
+
     @Test
     void expression() {
         var result = transform("""
