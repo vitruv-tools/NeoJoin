@@ -15,7 +15,7 @@ public abstract sealed class ModelInferenceException extends Exception {
     public static final class UnknownAttributeType extends ModelInferenceException {
 
         public UnknownAttributeType(EDataType attributeType, String packageUri) {
-            super("unknown reference type '%s' in %s".formatted(attributeType, packageUri));
+            super("unknown attribute type '%s' in %s".formatted(attributeType, packageUri));
         }
     }
 
@@ -29,7 +29,7 @@ public abstract sealed class ModelInferenceException extends Exception {
     public static final class UnknownReferenceType extends ModelInferenceException {
 
 		public UnknownReferenceType(EClass attributeType, String packageUri) {
-            super("unknown attribute type '%s' in %s".formatted(attributeType, packageUri));
+            super("unknown reference type '%s' in %s".formatted(attributeType, packageUri));
 		}
     }
 
