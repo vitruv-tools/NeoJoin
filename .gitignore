@@ -1,6 +1,59 @@
-.vscode
-*.log
-.idea
+# Maven
+target/
+src-gen/
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.mvn/timing.properties
+# https://maven.apache.org/wrapper/#usage-without-binary-jar
+.mvn/wrapper/maven-wrapper.jar
 
-codebook.toml
+.antlr-generator*.jar
+
+# Logs
+*.log
+
+### IntelliJ IDEA ###
+.idea/
+*.iws
+*.iml
+*.ipr
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+build/
+!**/src/main/**/build/
+!**/src/test/**/build/
+
+### VS Code ###
+.vscode
+
+### Local tooling and working notes ###
+# AI assistant instructions and settings
 CLAUDE*.md
+AGENTS.md
+GEMINI.md
+.claude/
+# spell checker
+codebook.toml
+# working notes, local only
+/TODO.md
+/BRANCH_SUMMARY.md
+/CHECKLIST.md

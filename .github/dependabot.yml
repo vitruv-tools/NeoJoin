@@ -2,13 +2,17 @@ version: 2
 updates:
 - package-ecosystem: "github-actions"
   directory: "/"
+  labels: # only this label; by default Dependabot also adds one per ecosystem (java, javascript, github_actions)
+  - "dependencies"
   schedule:
     interval: daily
   commit-message:
     prefix: "GitHub Actions"
     include: "scope"
 - package-ecosystem: "maven"
-  directory: "/lang/"
+  directory: "/"
+  labels: # only this label; by default Dependabot also adds one per ecosystem (java, javascript, github_actions)
+  - "dependencies"
   schedule:
     interval: daily
   commit-message:
@@ -23,26 +27,9 @@ updates:
     xtext:
       patterns:
       - "org.eclipse.xtext:*"
-    jte:
-      patterns:
-      - "gg.jte:*"
     lsp4j:
       patterns:
       - "org.eclipse.lsp4j:*"
     vitruv:
       patterns:
       - "tools.vitruv:*"
-- package-ecosystem: "npm"
-  directory: "/vscode-plugin/"
-  schedule:
-    interval: daily
-  commit-message:
-    prefix: "NPM"
-    include: "scope"
-  groups:
-    eslint:
-      patterns:
-      - "@eslint/js"
-      - "@stylistic/eslint-plugin"
-      - "eslint"
-      - "typescript-eslint"
