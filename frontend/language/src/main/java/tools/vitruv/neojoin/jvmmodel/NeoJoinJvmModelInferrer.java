@@ -52,12 +52,7 @@ public class NeoJoinJvmModelInferrer extends AbstractModelInferrer {
     @Override
     public void infer(EObject obj, IJvmDeclaredTypeAcceptor acceptor, boolean preIndexingPhase) {
         if (obj instanceof ViewTypeDefinition viewType) {
-            TypeRegistry typeRegistry;
-            try {
-                typeRegistry = getOrCreateSourceModelTypes(viewType);
-            } catch (ModelInferenceException e) {
-                throw new WrappedException(e);
-            }
+            TypeRegistry typeRegistry = getOrCreateSourceModelTypes(viewType);
 
             var queryModelInferrer = new QueryModelInferrer(
                 acceptor,
@@ -81,7 +76,7 @@ public class NeoJoinJvmModelInferrer extends AbstractModelInferrer {
      * more importantly prevents collisions that would otherwise occur if the same source class is generated
      * within multiple resources within the same resource set.
      */
-    private TypeRegistry getOrCreateSourceModelTypes(ViewTypeDefinition viewType) throws ModelInferenceException {
+    private TypeRegistry getOrCreateSourceModelTypes(ViewTypeDefinition viewType) {
         ResourceSet resourceSet = viewType.eResource().getResourceSet();
         return SourceModel.getOrCreateSourceTypeRegistry(resourceSet,
             typeRegistry -> sourceTypeRegistryInitialization.initialize(

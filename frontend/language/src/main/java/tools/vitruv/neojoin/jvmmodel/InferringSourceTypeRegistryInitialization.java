@@ -12,7 +12,7 @@ public class InferringSourceTypeRegistryInitialization implements SourceTypeRegi
         EPackage.Registry packageRegistry,
         JvmTypeReferenceBuilder typeReferenceBuilder,
         ResourceSet resourceSet
-    ) throws ModelInferenceException {
+    ) {
         new SourceModelInferrer(typeRegistry, packageRegistry, typeReferenceBuilder).infer();
     }
 }

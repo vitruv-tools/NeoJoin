@@ -15,5 +15,5 @@ public interface SourceTypeRegistryInitialization {
         EPackage.Registry packageRegistry,
         JvmTypeReferenceBuilder typeReferenceBuilder,
         ResourceSet resourceSet
-    ) throws ModelInferenceException;
+    );
 }

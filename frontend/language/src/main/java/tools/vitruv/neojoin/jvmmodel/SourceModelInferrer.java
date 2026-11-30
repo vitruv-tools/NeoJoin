@@ -54,7 +54,7 @@ public class SourceModelInferrer {
         this.references = references;
     }
 
-    public void infer() throws ModelInferenceException {
+    public void infer() {
         for (var pack : packages) {
             forEachEnumIn(pack, this::createEnum);
             forEachClassIn(pack, this::createClass);
@@ -117,7 +117,7 @@ public class SourceModelInferrer {
         typeRegistry.addClass(eClazz, type);
     }
 
-    private void populateClass(EClass eClazz) throws ModelInferenceException {
+    private void populateClass(EClass eClazz) {
         var type = typeRegistry.getClass(eClazz);
         check(type != null);
 
@@ -134,7 +134,7 @@ public class SourceModelInferrer {
         }
     }
 
-    private JvmTypeReference getFeatureType(EStructuralFeature feature) throws ModelInferenceException {
+    private JvmTypeReference getFeatureType(EStructuralFeature feature) {
         JvmTypeReference type;
         if (feature instanceof EAttribute attr) {
             type = getAttributeType(attr);
@@ -151,35 +151,34 @@ public class SourceModelInferrer {
         }
     }
 
-    private JvmTypeReference getAttributeType(EAttribute attr) throws ModelInferenceException {
+    private JvmTypeReference getAttributeType(EAttribute attr) {
         if (attr.getEAttributeType() instanceof EEnum eEnum) {
             var enumType = typeRegistry.getEnum(eEnum);
-            if (enumType == null)
-                throw new ModelInferenceException.UnknownAttributeType(
-                    attr.getEAttributeType(),
-                    getPackageUri(attr)
-                );
+            check(
+                enumType != null,
+                () -> "unknown attribute type '%s' in %s".formatted(attr.getEAttributeType(), getPackageUri(attr))
+            );
 
             return references.typeRef(enumType);
         } else {
             var type = attr.getEAttributeType().getInstanceClass();
-            if (type == null)
-                throw new ModelInferenceException.AttributeTypeMissesInstanceClass(
+            check(
+                type != null,
+                () -> "unexpected attribute type without instance class '%s' in %s".formatted(
                     attr.getEAttributeType(),
                     getPackageUri(attr)
-                );
+                )
+            );
             return references.typeRef(type);
         }
     }
 
-    private JvmTypeReference getReferenceType(EReference ref) throws ModelInferenceException {
+    private JvmTypeReference getReferenceType(EReference ref) {
         var type = typeRegistry.getClass(ref.getEReferenceType());
-        if (type == null)
-            throw new ModelInferenceException.UnknownReferenceType(
-                ref.getEReferenceType(),
-                getPackageUri(ref)
-            );
-
+        check(
+            type != null,
+            () -> "unknown reference type '%s' in %s".formatted(ref.getEReferenceType(), getPackageUri(ref))
+        );
         return references.typeRef(type);
     }
 
