@@ -17,6 +17,8 @@ The project is a Maven multi-module build with the Maven wrapper `./mvnw` and th
   -Dtest=JoinParseTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
+The Xtext generator needs a patched ANTLR 3.2 generator. It downloads it from `download.itemis.com` (HTTPS, then HTTP) on first use and stores it as `.antlr-generator-3.2.0-patch.jar` in the working directory of the build, which is the repository root when you run `./mvnw` there (the file is git-ignored). A fresh checkout therefore needs network access to that server for its first build, even with a complete local Maven repository. CI caches the file per operating system, keyed by the root `pom.xml` (which sets the Xtext version), so only the first build after a change of that file downloads it; an outage of the server fails a job only then.
+
 Profiles:
 
 * `skip-code-generation` (in `frontend/language`) disables the `exec-maven-plugin` that runs the Xtext generator. It fails with "package tools.vitruv.neojoin.ast does not exist" when the generated sources in `target` are stale, for example after pulling a grammar change. Run `./mvnw clean verify` once to regenerate them.
