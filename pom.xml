@@ -108,6 +108,14 @@
         <artifactId>org.eclipse.emf.ecore.xmi</artifactId>
         <version>2.41.0</version>
       </dependency>
+      <!-- the version that EMF Ecore asks for; Xtext 2.42 asks for 3.19.0, and in expression-parser/parser Maven picked
+           that lower version, which requireUpperBoundDeps rejects. Revisit when EMF or Xtext change:
+           requireUpperBoundDeps reports a version that is too low. -->
+      <dependency>
+        <groupId>org.eclipse.platform</groupId>
+        <artifactId>org.eclipse.osgi</artifactId>
+        <version>3.23.100</version>
+      </dependency>
       <dependency>
         <groupId>org.eclipse.lsp4j</groupId>
         <artifactId>org.eclipse.lsp4j</artifactId>
@@ -247,6 +255,27 @@
       </plugins>
     </pluginManagement>
     <plugins>
+      <!-- fail if a dependency is resolved to a lower version than one that another dependency asks for (Maven picks
+           the nearest version in the dependency tree, not the highest); fix it by managing the version above -->
+      <plugin>
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-enforcer-plugin</artifactId>
+        <version>3.7.0</version>
+        <executions>
+          <execution>
+            <id>enforce-upper-bound-dependencies</id>
+            <goals>
+              <goal>enforce</goal>
+            </goals>
+            <configuration>
+              <rules>
+                <requireUpperBoundDeps />
+              </rules>
+              <fail>true</fail>
+            </configuration>
+          </execution>
+        </executions>
+      </plugin>
       <!-- the license of this project in every jar (META-INF/LICENSE) -->
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
