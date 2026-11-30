@@ -50,20 +50,18 @@ public class GroupingSource {
     }
 
     private Result<Pair<List<?>, InstanceTuple>, TransformatorException> associateWithGroupingKey(InstanceTuple tuple) {
-        try {
-            final var key = getGroupingKey(tuple);
-            return Result.of(Pair.of(key, tuple));
-        } catch (TransformatorException e) {
-            return Result.fail(e);
-        }
+        return Result.executeCatching(TransformatorException.class, () ->
+            Pair.of(getGroupingKey(tuple), tuple)
+        );
     }
 
     private List<?> getGroupingKey(InstanceTuple tuple) throws TransformatorException {
         var context = evaluator.createContext(tuple, null);
-        return groupingExpressions.stream()
-            .map(expression -> Result.executeCatching(TransformatorException.class, () -> context.evaluateExpression(expression)))
-            .collect(collectFailingFast(Collectors.toList()))
-            .valueUnsafe();
+        var key = new ArrayList<@Nullable Object>(groupingExpressions.size());
+        for (var expression : groupingExpressions) {
+            key.add(context.evaluateExpression(expression));
+        }
+        return key;
     }
 
     /**

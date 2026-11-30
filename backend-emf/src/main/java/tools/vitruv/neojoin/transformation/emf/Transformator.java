@@ -9,6 +9,7 @@ import org.eclipse.emf.ecore.EPackage;
 import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.jspecify.annotations.Nullable;
+import tools.vitruv.neojoin.common.ThrowingFunction;
 import tools.vitruv.neojoin.model.AQR;
 import tools.vitruv.neojoin.model.AQRFeature;
 import tools.vitruv.neojoin.model.AQRTargetClass;
@@ -136,26 +137,21 @@ public class Transformator {
             var instanceSource = instanceSourceFactory.create(source, evaluator);
 
             if (source.groupingExpressions().isEmpty()) { // no grouping
-                return instanceSource.get()
-                    .map(result ->
-                        result.bind(tuple ->
-                            Result.executeCatching(TransformatorException.class, () ->
-                                createTransformedInstance(targetClass, clazz, tuple, evaluator))))
-                    .collect(collectFailingFast(toList()))
-                    .valueUnsafe();
+                return applyTransformationToSourceAndCollectAsList(
+                    instanceSource.get(),
+                    tuple -> createTransformedInstance(targetClass, clazz, tuple.valueUnsafe(), evaluator)
+                );
             } else { // with grouping
                 var groupingSource = new GroupingSource(
                     source.groupingExpressions(),
                     instanceSource,
                     evaluator
                 );
-                return groupingSource.get()
-                        .valueUnsafe()
-                        .map(tupleOfLists ->
-                            Result.executeCatching(TransformatorException.class, () ->
-                                createTransformedInstance(targetClass, clazz, tupleOfLists, evaluator)))
-                    .collect(collectFailingFast(toList()))
-                    .valueUnsafe();
+
+                return applyTransformationToSourceAndCollectAsList(
+                    Objects.requireNonNull(groupingSource.get().valueUnsafe()),
+                    tupleOfLists -> createTransformedInstance(targetClass, clazz, tupleOfLists, evaluator)
+                );
             }
         }
     }
@@ -341,23 +337,21 @@ public class Transformator {
     }
 
     private Object mapInstances(Object instance) throws TransformatorException {
-        if (instance instanceof List<?> list) {
-            return list.stream().map(i -> Result.executeCatching(TransformatorException.class, () -> targetMap.get((EObject) i)))
-                .collect(collectFailingFast(toList()))
-                .valueUnsafe();
-        } else {
-            return targetMap.get((EObject) instance);
-        }
+        return mapInstances(instance, targetMap::get);
     }
 
     private Object mapInstances(Object instance, AQRTargetClass target) throws TransformatorException {
-        if (instance instanceof List<?> list) {
-            return list.stream().map(i -> Result.executeCatching(TransformatorException.class, () -> targetMap.get((EObject) i, target)))
-                .collect(collectFailingFast(toList()))
-                .valueUnsafe();
-        } else {
-            return targetMap.get((EObject) instance, target);
-        }
+        return mapInstances(instance, (it) -> targetMap.get(it, target));
+    }
+
+    private Object mapInstances(Object instance, ThrowingFunction<EObject, EObject, TransformatorException> getTarget) throws TransformatorException {
+        return switch (instance) {
+            case List<?> list -> applyTransformationToSourceAndCollectAsList(
+                list.stream(),
+                it -> getTarget.apply((EObject) it)
+            );
+            default -> getTarget.apply((EObject) instance);
+        };
     }
 
     private void checkNotAlreadyContained(Object value, EObject target, AQRFeature ref) throws TransformatorException {
@@ -402,4 +396,16 @@ public class Transformator {
         }
     }
 
+    /**
+     * Applies a transformation function to a stream of elements to be transformed.
+     * @throws TransformatorException if the transformation fails.
+     */
+    private <T, R> List<R> applyTransformationToSourceAndCollectAsList(Stream<T> input, ThrowingFunction<T, R, TransformatorException> transformation) throws TransformatorException {
+        return Objects.requireNonNull(
+            input
+                .map(it -> Result.executeCatching(TransformatorException.class, () -> transformation.apply(it)))
+                .collect(collectFailingFast(toList()))
+                .valueUnsafe()
+        );
+    }
 }
