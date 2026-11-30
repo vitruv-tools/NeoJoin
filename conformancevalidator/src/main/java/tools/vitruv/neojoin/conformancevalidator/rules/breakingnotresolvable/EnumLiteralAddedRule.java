@@ -15,7 +15,7 @@ import java.util.Optional;
 /**
  * Rule 18: ADD of EEnumLiteral.
  * The view type declares a literal the reference does not have.
- * Violation, because a view could assign a value the reference does not accept.S
+ * Violation, because a view could assign a value the reference does not accept.
  */
 public class EnumLiteralAddedRule extends ConformanceRule {
 
