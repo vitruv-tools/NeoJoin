@@ -11,8 +11,8 @@ import tools.vitruv.neojoin.common.EMFUtils;
 import tools.vitruv.neojoin.generation.ModelInfo;
 import tools.vitruv.neojoin.model.AQR;
 import tools.vitruv.neojoin.model.AQRImport;
-
 import tools.vitruv.neojoin.model.AQRParameter;
+
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.LinkedHashMap;

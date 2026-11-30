@@ -224,7 +224,6 @@ class VisualizationGeneratorIT {
         assertThat(puml).contains("class supplier.Food {").doesNotContain("<<external>>");
     }
 
-
     @Test
     void legendForQueryParameterIsAdded() throws IOException {
         var puml = generate(
@@ -240,11 +239,11 @@ class VisualizationGeneratorIT {
 
         assertThat(puml).containsSubsequence(
             "legend left",
-                "**Parameters:**",
-                "paramA : EString",
-                "paramB : EInt",
-                "paramC : EList<Food>",
-                "endlegend"
+            "**Parameters:**",
+            "paramA : EString",
+            "paramB : EInt",
+            "paramC : EList<Food>",
+            "endlegend"
         );
     }
 
