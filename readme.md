@@ -89,6 +89,8 @@ Source meta-models may reference classes of the Ecore meta-model (for example `E
 | Without source          | `create Summary { ... }`                   | Defines a class that has no source; it needs a name and a body.                                                                                                                                                           |
 | Abstract class          | `abstract Item { name: EString }`          | An abstract class declares features that extending classes have to define, see [Abstract Classes and Inheritance](#abstract-classes-and-inheritance). It can extend other classes: `abstract Item extends Named { ... }`. |
 
+`using` lists only features that both classes have with the same type, and `with` names only an earlier source that has an alias.
+
 **Features** in the body of a `create` or `abstract` clause:
 
 | Construct     | Example                                              | Meaning                                                                                                                                                                                                                                                   |
@@ -112,12 +114,12 @@ Names that are keywords of the language are escaped with `^`, see [Keywords](#ke
 
 What a query can contain depends on its kind. Queries inside features (subqueries) are described with the features above.
 
-| Kind           | Example                                    | Rules                                                                                                                                                                                                                      |
-| -------------- | ------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Regular        | `from Restaurant rest create Dish { ... }` | Selects instances of a source class, optionally with joins, filters and grouping.                                                                                                                                          |
-| Without source | `create Summary { total := 5 + 7 }`        | Needs a name and a body. Without `from`, it has no joins, filters or grouping and no source instance to copy from, so its features are calculated. Expressions can use parameters. The query creates exactly one instance. |
-| Abstract       | `abstract Item { name: EString }`          | Has a name, a body of typed feature declarations (no expressions) and no source. Classes that extend it define its features, see [Abstract Classes and Inheritance](#abstract-classes-and-inheritance).                    |
-| Root           | `create root Dashboard { ... }`            | Declares the root class of the view type; a view type has at most one.                                                                                                                                                     |
+| Kind           | Example                                    | Rules                                                                                                                                                                                                                                    |
+| -------------- | ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Regular        | `from Restaurant rest create Dish { ... }` | Selects instances of a source class, optionally with joins, filters and grouping.                                                                                                                                                        |
+| Without source | `create Summary { total := 5 + 7 }`        | Needs a name and a body. Without `from`, it has no joins, filters or grouping and no source instance to copy from, so its features are calculated. Parameters cannot be used in its expressions. The query creates exactly one instance. |
+| Abstract       | `abstract Item { name: EString }`          | Has a name, a body of typed feature declarations (no expressions) and no source. Classes that extend it define its features, see [Abstract Classes and Inheritance](#abstract-classes-and-inheritance).                                  |
+| Root           | `create root Dashboard { ... }`            | Declares the root class of the view type; a view type has at most one.                                                                                                                                                                   |
 
 Details of the rows:
 
@@ -156,9 +158,9 @@ from extends Food
 create Dish extends Item
 ```
 
-A feature with an explicit class type, for example `offers: Item [*] := r.sells`, needs a query that selects the instances the expression returns and whose target class is the explicit type or a sub class of it (here `from extends Food create Dish extends Item`). A `from Food` query selects only direct instances, so values of sub classes of `Food` need a query of their own or a `from extends` query. If several queries select exactly the class of the value, the assignment is ambiguous and NeoJoin reports an error. The name of an implicit class (see below) can also be used as explicit type, for example `first: Food := r.sells.head`, for values of its source class and of source classes whose implicit class extends it.
+A feature with an explicit class type, for example `offers: Item [*] := r.sells`, needs a query that selects the instances the expression returns and whose target class is the explicit type or a sub class of it (here `from extends Food create Dish extends Item`). A `from Food` query selects only direct instances, so values of sub classes of `Food` need a query of their own or a `from extends` query. If several queries that select exactly the class of the value have a target class that is the explicit type or a sub class of it, the assignment is ambiguous and NeoJoin reports an error. The name of an implicit class (see below) can also be used as explicit type, for example `first: Food := r.sells.head` next to a feature that copies `r.sells` (which creates the implicit class `Food`), for values of its source class and of source classes whose implicit class extends it.
 
-Classes that NeoJoin creates implicitly for referenced source classes (see [Implicit Classes and the Root Class](#implicit-classes-and-the-root-class)) select only the direct instances of their source class and are abstract if the source class is abstract. A reference to an instance that no class selects fails during the transformation, so the sub classes of a referenced class must be selected by a query or be referenced themselves. For an abstract source class, an abstract class without source that has its name is used instead of the implicit class. An implicit class keeps the inheritance of its source class: it extends the class of its nearest source super class that is part of the view, as long as it has an equivalent feature (same name, type and modifiers) for each feature of it. Otherwise NeoJoin warns that the class is not linked. If several classes qualify, the query is ambiguous, and you need an explicit query with `extends`.
+Classes that NeoJoin creates implicitly for referenced source classes (see [Implicit Classes and the Root Class](#implicit-classes-and-the-root-class)) select only the direct instances of their source class and are abstract if the source class is abstract. A reference to an instance that no class selects fails during the transformation, so the sub classes of a referenced class must be selected by a query or be referenced themselves. For an abstract source class, an abstract class without source that has its name is used instead of the implicit class. An implicit class keeps the inheritance of its source class: it extends the class of its nearest source super class that a query selects on its own (without joins or grouping), as long as it has an equivalent feature (same name, type and modifiers) for each feature of it. Otherwise NeoJoin warns that the class is not linked. If several classes qualify, the query is ambiguous, and you need an explicit query with `extends`.
 
 *Note that queries do not inherit from each other:* `extends` only specifies inheritance between the classes of the resulting view type. The behavior of a query (source, join, filter, grouping, feature expressions) cannot be inherited, so a class that extends another class still has to define how each of its features is computed. Subqueries cannot declare `extends`, so their classes have no super classes (they can be super classes of other classes).
 
@@ -174,7 +176,7 @@ create {
 
 A copied or inferred reference to a source class that no query selects, such as `r.sells` to `Food`, creates an *implicit class* with the name of the source class. No other class of the view type may have this name: a query `create Food { ... }`, or a second implicit class `Food` from another meta-model, is an error. Select the source class with a query that names its class differently, for example `from Food create Dish`, to avoid the implicit class. A class must also not have the name of a data type of an imported meta-model or of Ecore: `create Money { ... }` is an error, because the restaurant meta-model has the data type `Money`.
 
-The view type has a root class, named `Root` unless a query declares `create root`. It contains a reference for each class that is not abstract, named after the class with a lowercase first letter and an `s` (`foods` for `Food`). Therefore class names must differ in more than the case of their first letter.
+The view type has a root class, named `Root` unless a query declares `create root`. It contains a reference for each class except abstract classes and the root class itself, named after the class with a lowercase first letter and an `s` (`foods` for `Food`). Therefore class names must differ in more than the case of their first letter.
 
 ### Keywords
 
@@ -223,7 +225,7 @@ To run the language server:
 
 * JDK 17+
 * [Graphviz](https://plantuml.com/graphviz-dot) *(for the view type visualization)*
-* The PlantUML jar (`plantuml-<version>.jar` from the [PlantUML releases](https://github.com/plantuml/plantuml/releases)) *(for the view type visualization)*
+* The PlantUML jar (`plantuml-<version>.jar` from the [PlantUML releases](https://github.com/plantuml/plantuml/releases)) *(for the view type visualization; PlantUML 1.2026.4 and later need Java 21, the language server is tested with 1.2026.2)*
 
 ### Command Line Interface
 
@@ -267,7 +269,7 @@ Model Path
 
 Without `-g` and `-t`, the CLI only parses and validates the query and prints the issues. An `OUTPUT` that is a directory receives a file named after the query file (`<query>.ecore` for the generated meta-model, `<query>.xmi` for the transformed instance model). Issues are printed to the standard error output. The CLI exits with code 0 on success, with code 2 if the command line is invalid (an unknown option, a missing argument or a malformed `-p` value; picocli sets it), and with code 1 if the query has errors, if loading models, resolving parameters or writing the output fails, or if the transformation fails, for example because a root query with `from` does not select exactly one instance. Errors in the generated meta-model are printed and do not change the exit code. The generated instance model is validated against the generated meta-model; failures are printed as warnings and do not change the exit code.
 
-Models on a model path that cannot be used are skipped with a warning: files that cannot be loaded, meta-models that reference meta-models that are not on the path, several meta-models with the same namespace URI, and instance models of meta-models that are not on the meta-model path. A copy of a globally registered meta-model such as Ecore is replaced by the global one. Several instance models of one meta-model are an error, also if some of them cannot be loaded, and the CLI does not transform.
+A model path entry is a file, a directory (searched recursively) or a `.jar` archive. Models on a model path that cannot be used are skipped with a warning: entries that do not exist or are invalid, files with another extension, files that cannot be loaded, meta-models that reference meta-models that are not on the path, meta-models with a feature without a type or a data type without an instance class, several meta-models with the same namespace URI, and instance models of meta-models that are not on the meta-model path. A copy of a globally registered meta-model such as Ecore is replaced by the global one. Several instance models of one meta-model are an error, also if some of them cannot be loaded, and the CLI does not transform.
 
 ### Language Server
 
@@ -285,13 +287,14 @@ The command line options of the language server, the PlantUML setup and the inte
 A view type often has to fit a meta-model that exists outside the query, for example because a tool that consumes the view was written against it. A query can name such a *reference meta-model* with the optional `conforms to` clause:
 
 ```
-export food-view to "https://food.example.com/"
+export foodview to "https://food.example.com/"
 conforms to "https://food-reference.example.com/"
+import "https://pizza.example.com/"
 
 from Pizza create Food { type := "pizza" }
 ```
 
-Whenever the clause is present, NeoJoin generates the view type, compares it against the reference with [EMF Compare](https://eclipse.dev/emfcompare/), and evaluates every structural difference against a catalogue of rules. Each rule decides whether the difference it matches leaves the conformance relation intact, breaks it in a way the query can repair, or breaks it in a way that requires a change to the reference meta-model. The reference meta-model has to be on the meta-model path, otherwise the query has an error. Violations are reported as errors on the `conforms to` clause, so they appear in the editor while the query is written. Without the clause, nothing changes and no check runs.
+Whenever the clause is present, NeoJoin generates the view type, compares it against the reference with [EMF Compare](https://eclipse.dev/emfcompare/), and evaluates every structural difference against a catalogue of rules. Each rule decides whether the difference it matches leaves the conformance relation intact, breaks it in a way the query can repair, or breaks it in a way that requires a change to the reference meta-model. The reference meta-model has to be on the meta-model path, otherwise the query has an error. Violations are reported as errors on the `conforms to` clause, so they appear in the editor while the query is written. The check is skipped while the query has syntax or reference errors. Without the clause, nothing changes and no check runs.
 
 Which differences count as a violation depends on the strictness:
 
@@ -300,13 +303,14 @@ Which differences count as a violation depends on the strictness:
 | `SUBTYPE`     | The view type has to be usable wherever the reference is expected. Additional structure in the view type is accepted. *(default)* |
 | `EXACT_MATCH` | The view type has to reproduce the reference exactly, so every difference that one of the rules covers is reported.               |
 
-Not every difference is covered by a rule. Moves and changes to the package name, `nsURI` or `nsPrefix` are always ignored, and differences that no rule matches (for example changes to `ordered`, `derived` or `changeable`, annotations, or a renamed element, which EMF Compare reports as an addition plus a deletion) produce no violation under either strictness.
+Not every difference is covered by a rule. Moves and changes to the package name, `nsURI` or `nsPrefix` are always ignored, and differences that no rule matches (for example changes to `ordered`, `derived` or `changeable`, or annotations) produce no violation under either strictness. A renamed element counts as a deletion plus an addition: under `SUBTYPE` the deletion is reported only if the element is mandatory in the reference, under `EXACT_MATCH` both are reported.
 
 The strictness is selected per view type with the optional `strict` keyword. A plain `conforms to` clause uses `SUBTYPE`, while `strict conforms to` uses `EXACT_MATCH`:
 
 ```
-export food-view to "https://food.example.com/"
+export foodview to "https://food.example.com/"
 strict conforms to "https://food-reference.example.com/"
+import "https://pizza.example.com/"
 
 from Pizza create Food { type := "pizza" }
 ```
@@ -319,7 +323,7 @@ The rules and their categories are documented in [Conformance Validation](docs/c
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | docs                     | Project documentation                                                                                                 |
 | **backend-emf**          | EMF backend (artifact `transformation.emf`): transformation engine to derive instances of the view based on the query |
-| **common**               | Generic helpers shared by all modules (assertions, pairs, EMF utilities)                                              |
+| **common**               | Generic helpers shared by the modules that need them (assertions, pairs, EMF utilities)                               |
 | **expression-parser**    | Parser for the reference expressions of features, for all backends (used by the TGG backend)                          |
 | **conformancevalidator** | Rule-based check whether a generated view type conforms to a reference meta-model                                     |
 | frontend/**cli**         | CLI interface to execute meta-model generation and instance model transformation                                      |

@@ -15,7 +15,7 @@ The module depends on EMF and EMF Compare. It compares two `EPackage`s and does 
 | `rules/Strictness`      | The requirement the view type has to satisfy, selects the categories to evaluate |
 | `rules/RuleUtils`       | Conditions and message helpers that more than one rule needs                     |
 
-The rule classes are in three subpackages named after the categories: `rules/nonbreaking`, `rules/breakingresolvable` and `rules/breakingnotresolvable`. Within a pair of rules that react to the same kind of difference, the class that reports a violation has the plain name, for example `FeatureDeletedRule`, and the conforming counterpart in `nonbreaking` carries the prefix `Safe`, for example `SafeFeatureDeletedRule`.
+The rule classes are in three subpackages named after the categories: `rules/nonbreaking`, `rules/breakingresolvable` and `rules/breakingnotresolvable`. Where two rules react to the same kind of difference and one of them is non-breaking, the breaking rule has the plain name, for example `FeatureDeletedRule`, and the non-breaking one in `nonbreaking` carries the prefix `Safe`, for example `SafeFeatureDeletedRule`. Non-breaking rules without such a counterpart, for example `FeatureAddedRule`, have no prefix.
 
 ## Adding a rule
 
