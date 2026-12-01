@@ -75,7 +75,7 @@ jobs:
 
     # Checks all modules and reports the violations as errors, but Maven itself does not fail because of them
     # (a failing module would skip the modules that depend on it). The next step fails the job instead.
-    # Only the Checkstyle execution runs: the validate phase would also run the enforcer rules.
+    # Only the Checkstyle execution runs: the validate phase would also run the enforcer rules, which resolve all dependencies.
     - name: Check code style
       run: >
         ./mvnw checkstyle:check@validate -P checkstyle
