@@ -39,8 +39,6 @@
     <!-- must be a valid Java name, so modules with a hyphen in the artifact ID override it -->
     <automatic.module.name>${project.artifactId}</automatic.module.name>
     <maven.compiler.release>21</maven.compiler.release>
-    <maven.compiler.source>21</maven.compiler.source>
-    <maven.compiler.target>21</maven.compiler.target>
     <sonar.organization>vitruv-tools</sonar.organization>
   </properties>
 
@@ -271,7 +269,6 @@
               <rules>
                 <requireUpperBoundDeps />
               </rules>
-              <fail>true</fail>
             </configuration>
           </execution>
         </executions>

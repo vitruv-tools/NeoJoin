@@ -123,17 +123,17 @@ Third party licenses of the jars: see [Jar Metadata and Licenses](jar-metadata-a
 
 Other repositories of <https://github.com/vitruv-tools> build on this one. They use the artifacts of the current `0.1.0-SNAPSHOT` from the Maven Central snapshot repository (deployed nightly from `main`), so a fresh clone builds without a local NeoJoin build. What they use is an external interface of this repository:
 
-| Repository                                                                     | Uses                                                                               |
-| ------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------- |
-| [NeoJoin-for-VS-Code](https://github.com/vitruv-tools/NeoJoin-for-VS-Code)     | The shaded language server jar, started with command line options.                 |
-| [NeoJoin-TGG-Backend](https://github.com/vitruv-tools/NeoJoin-TGG-Backend)     | `model` and `expression-parser`; in tests also `frontend/language` and `common`.   |
-| [NeoJoin-for-Vitruvius](https://github.com/vitruv-tools/NeoJoin-for-Vitruvius) | `model`, `common`, `frontend/language` and a declared dependency on `backend-emf`. |
+| Repository                                                                     | Uses                                                                             |
+| ------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
+| [NeoJoin-for-VS-Code](https://github.com/vitruv-tools/NeoJoin-for-VS-Code)     | The shaded language server jar, started with command line options.               |
+| [NeoJoin-TGG-Backend](https://github.com/vitruv-tools/NeoJoin-TGG-Backend)     | `model` and `expression-parser`; in tests also `frontend/language` and `common`. |
+| [NeoJoin-for-Vitruvius](https://github.com/vitruv-tools/NeoJoin-for-Vitruvius) | `model`, `common` and `frontend/language`.                                       |
 
 Details of the rows:
 
 - **NeoJoin-for-VS-Code**: The shaded language server jar is started with `--meta-model-path`, `--excluded-directories`, `--trace` and `--log` (Java from its setting `neojoin.javaPath`, else `JAVA_HOME`, else the `PATH`). It passes `-Djava.awt.headless=true` and relies on the shutdown hook in `ide.Main` that ends the Graphviz processes. It reads the nightly snapshot through `maven-metadata.xml`.
 - **NeoJoin-TGG-Backend**: In its tests it uses from `frontend/language` and `common` the classes `NeoJoinStandaloneSetup`, `Parser`, `PackageModelCollector`, `MetaModelGenerator` and `EMFUtils`. It is not connected through the CLI.
-- **NeoJoin-for-Vitruvius**: From `common` it uses `Pair` and `EMFUtils`; from `frontend/language` the setup classes, `Parser`, `ExpressionHelper`, `SourceModelInferrer`, `TypeRegistry`, `PackageModelCollector`, `MetaModelGenerator`, `ModelInfo`, `QueryModelExpressionTypeConfiguration`, `SourceTypeRegistryInitialization`, `TypeResolutionException` and the syntax tree class `ViewTypeDefinition`. It has a declared dependency on `backend-emf` (its code does not use `Transformator`). Its `NeoJoinVitruvBuildSetup` extends `NeoJoinStandaloneSetup` and overrides the injection module.
+- **NeoJoin-for-Vitruvius**: From `common` it uses `Pair` and `EMFUtils`; from `frontend/language` the setup classes, `Parser`, `ExpressionHelper`, `SourceModelInferrer`, `TypeRegistry`, `PackageModelCollector`, `MetaModelGenerator`, `ModelInfo`, `QueryModelExpressionTypeConfiguration`, `SourceTypeRegistryInitialization`, `TypeResolutionException` and the syntax tree class `ViewTypeDefinition`. Its `NeoJoinVitruvBuildSetup` extends `NeoJoinStandaloneSetup` and overrides the injection module.
 
 To check a change against them before it is in the nightly snapshot, install this repository into a scratch local Maven repository and build the other repository against it:
 
