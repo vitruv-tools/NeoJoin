@@ -39,6 +39,8 @@ Xtext generates code into `frontend/language/target/generated-sources/xtext-*` a
 
 All modules compile with `--release 21` (`maven.compiler.release` in the root `pom.xml`); no module overrides it. The CLI and the language server jar need Java 21. Preview features of Java 21 (string templates, unnamed patterns and variables, unnamed classes) are not used: they need `--enable-preview`.
 
+To raise the Java level, change `maven.compiler.release` in the root `pom.xml`, the `java-version` of the CI jobs, the requirement lines in the readmes and developer docs of all four repositories and the Java texts of the VS Code extension (setting description, hint when Java cannot be started, readme). Check which Java level Xtext and the Dependabot ignore rules assume.
+
 ### Package Names and Xtext Stubs
 
 The Java packages of a module start with its artifact ID below `tools.vitruv.neojoin`: `common` has `tools.vitruv.neojoin.common`, `model` has `tools.vitruv.neojoin.model`, `frontend/cli` has `tools.vitruv.neojoin.frontend.cli`, `backend-emf` (artifact `tools.vitruv.neojoin.transformation.emf`) has `tools.vitruv.neojoin.transformation.emf`, and the sub modules of `expression-parser` have `tools.vitruv.neojoin.expression_parser.parser` and `tools.vitruv.neojoin.expression_parser.model` (a hyphen becomes an underscore). Two modules never share a package.
