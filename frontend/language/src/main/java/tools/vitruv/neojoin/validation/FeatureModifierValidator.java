@@ -137,17 +137,17 @@ public class FeatureModifierValidator extends ComposableValidator {
                         );
                     }
                 }
-                case MultiplicityExact exact -> {
-                    if (exact.getExact() == 0) {
-                        error(
-                            "Exact multiplicity must be at least 1",
-                            explicitMultiplicity,
-                            AstPackage.Literals.MULTIPLICITY_EXACT__EXACT
-                        );
-                        return; // suppress duplicated errors
-                    }
+                case MultiplicityExact exact when exact.getExact() == 0 -> {
+                    error(
+                        "Exact multiplicity must be at least 1",
+                        explicitMultiplicity,
+                        AstPackage.Literals.MULTIPLICITY_EXACT__EXACT
+                    );
+                    return; // suppress duplicated errors
                 }
-                default -> {}
+                default -> {
+                    // the other multiplicities have no redundant forms
+                }
             }
 
             var explicitIsMany = AstUtils.isManyMultiplicity(explicitMultiplicity);

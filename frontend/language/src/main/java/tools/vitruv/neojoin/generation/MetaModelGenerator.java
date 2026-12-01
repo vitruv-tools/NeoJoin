@@ -165,7 +165,9 @@ public class MetaModelGenerator {
         switch (feature) {
             case EAttribute attribute -> attribute.setID(options.isID());
             case EReference reference -> reference.setContainment(options.isContainment());
-            default -> {}
+            default -> {
+                // other features have no kind specific options
+            }
         }
     }
 

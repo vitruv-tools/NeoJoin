@@ -38,6 +38,11 @@ import static tools.vitruv.neojoin.common.Enumerated.enumerate;
  */
 public class QueryModelInferrer {
 
+    /**
+     * Name of the type that stands for a type that cannot be resolved.
+     */
+    private static final String INVALID_TYPE = "invalid";
+
     private final IJvmDeclaredTypeAcceptor acceptor;
     private final ViewTypeDefinition viewType;
     private final QueryModelExpressionTypeConfiguration configuration;
@@ -270,10 +275,10 @@ public class QueryModelInferrer {
         return switch (classifier) {
             case EDataType dt -> {
                 var cls = dt.getInstanceClass();
-                yield (cls != null) ? typeReferences.typeRef(cls) : typeReferences.typeRef("invalid");
+                yield (cls != null) ? typeReferences.typeRef(cls) : typeReferences.typeRef(INVALID_TYPE);
             }
             case EClass ec -> typeRef(sourceTypes.getClass(ec));
-            case null, default -> typeReferences.typeRef("invalid");
+            case null, default -> typeReferences.typeRef(INVALID_TYPE);
         };
     }
 
@@ -302,7 +307,7 @@ public class QueryModelInferrer {
         if (type != null) {
             return typeReferences.typeRef(type);
         } else {
-            return typeReferences.typeRef("invalid");
+            return typeReferences.typeRef(INVALID_TYPE);
         }
     }
 

@@ -376,10 +376,8 @@ public class Transformator {
                 check(source != null && feature.getEContainingClass().isSuperTypeOf(source.eClass()));
                 yield source.eGet(feature);
             }
-            case AQRFeature.Kind.Override override -> {
-                // the value is derived by the overriding kind, the overridden feature only provides type and modifiers
-                yield evaluateFeature(override.overriding(), source, context);
-            }
+            // the value is derived by the overriding kind, the overridden feature only provides type and modifiers
+            case AQRFeature.Kind.Override override -> evaluateFeature(override.overriding(), source, context);
             default -> fail();
         };
     }

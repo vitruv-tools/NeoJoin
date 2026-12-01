@@ -344,23 +344,22 @@ public final class AstUtils {
         var queriesBySourceClass = new HashMap<EClass, Set<Query>>();
         getAllQueries(viewType).forEach(query -> {
             switch (query) {
-                case ConcreteMainQuery mainQuery -> {
-                    if (mainQuery.getSource() != null) {
-                        getAllFroms(mainQuery.getSource())
-                            .map(From::getClazz)
-                            .filter(clazz -> clazz != null && !clazz.eIsProxy())
-                            .forEach(clazz -> queriesBySourceClass
-                                .computeIfAbsent(clazz, k -> new HashSet<>())
-                                .add(mainQuery));
-                    }
-                }
+                case ConcreteMainQuery mainQuery when mainQuery.getSource() != null ->
+                    getAllFroms(mainQuery.getSource())
+                        .map(From::getClazz)
+                        .filter(clazz -> clazz != null && !clazz.eIsProxy())
+                        .forEach(clazz -> queriesBySourceClass
+                            .computeIfAbsent(clazz, k -> new HashSet<>())
+                            .add(mainQuery));
                 case SubQuery subQuery -> {
                     var sourceClass = inferSubQuerySourceType(subQuery, expressionHelper);
                     if (sourceClass != null) {
                         queriesBySourceClass.computeIfAbsent(sourceClass, k -> new HashSet<>()).add(subQuery);
                     }
                 }
-                case null, default -> {}
+                case null, default -> {
+                    // abstract queries have no source class
+                }
             }
         });
         return queriesBySourceClass;

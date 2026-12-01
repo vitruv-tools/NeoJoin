@@ -156,7 +156,9 @@ public class FeatureValidator extends ComposableValidator {
             case EEnum eEnum -> checkEnumType(feature, eEnum, inferredClassifier);
             case EDataType eDataType -> checkEDataType(feature, eDataType, inferredClassifier);
             case EClass implicitClass -> checkImplicitClassType(feature, implicitClass, inferredClassifier);
-            case null, default -> {}
+            case null, default -> {
+                // no explicit type or a type without checks
+            }
         }
     }
 
@@ -402,14 +404,13 @@ public class FeatureValidator extends ComposableValidator {
     ) {
         var type = typeResolver.resolve(feature);
         switch (type) {
-            case ImplicitReferenceType(var sourceClass) -> { // implicit copy of target class
-                checkCopiedClass(
-                    sourceClass,
-                    typeResolver,
-                    (Query) feature.eContainer().eContainer(),
-                    alreadyChecked
-                );
-            }
+            // implicit copy of target class
+            case ImplicitReferenceType(var sourceClass) -> checkCopiedClass(
+                sourceClass,
+                typeResolver,
+                (Query) feature.eContainer().eContainer(),
+                alreadyChecked
+            );
             case AmbiguousReferenceType(var sourceClass, var candidates) -> error(
                 "Ambiguous target class for source class %s. Possible candidates: %s".formatted(
                     formatClassifier(AstUtils.getViewType(feature), sourceClass).quoted(),
@@ -421,30 +422,31 @@ public class FeatureValidator extends ComposableValidator {
                 feature,
                 AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
             );
-            case QueryReferenceType(var query) -> {
-                if (query instanceof ConcreteMainQuery mainQuery && mainQuery.getSource() != null) {
-                    if (!mainQuery.getSource().getJoins().isEmpty()) {
-                        warning(
-                            ("Inferred type '%s' is a query with join which might be unintended "
-                                + "and can lead to errors during transformation. "
-                                + "Use explicit type to clarify the intended type.").formatted(
-                                AstUtils.getTargetName(mainQuery)),
-                            feature,
-                            AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
-                        );
-                    } else if (!mainQuery.getSource().getGroupingExpressions().isEmpty()) {
-                        warning(
-                            ("Inferred type '%s' is a query with group by which might be unintended "
-                                + "and can lead to errors during transformation. "
-                                + "Use explicit type to clarify the intended type.").formatted(
-                                AstUtils.getTargetName(mainQuery)),
-                            feature,
-                            AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
-                        );
-                    }
+            case QueryReferenceType(var query)
+                when query instanceof ConcreteMainQuery mainQuery && mainQuery.getSource() != null -> {
+                if (!mainQuery.getSource().getJoins().isEmpty()) {
+                    warning(
+                        ("Inferred type '%s' is a query with join which might be unintended "
+                            + "and can lead to errors during transformation. "
+                            + "Use explicit type to clarify the intended type.").formatted(
+                            AstUtils.getTargetName(mainQuery)),
+                        feature,
+                        AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
+                    );
+                } else if (!mainQuery.getSource().getGroupingExpressions().isEmpty()) {
+                    warning(
+                        ("Inferred type '%s' is a query with group by which might be unintended "
+                            + "and can lead to errors during transformation. "
+                            + "Use explicit type to clarify the intended type.").formatted(
+                            AstUtils.getTargetName(mainQuery)),
+                        feature,
+                        AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
+                    );
                 }
             }
-            case null, default -> {}
+            case null, default -> {
+                // other types need no check
+            }
         }
     }
 
@@ -463,9 +465,9 @@ public class FeatureValidator extends ComposableValidator {
         for (var reference : clazz.getEAllReferences()) {
             var type = typeResolver.resolveSourceClass(reference.getEReferenceType());
             switch (type) {
-                case ImplicitReferenceType implicitType -> { // -> implicit copy of target class
+                // implicit copy of target class
+                case ImplicitReferenceType implicitType ->
                     checkCopiedClass(reference.getEReferenceType(), typeResolver, cause, alreadyChecked);
-                }
                 case AmbiguousReferenceType ambiguousType -> error(
                     ("Ambiguous target class for source class %s while copying reference %s. "
                         + "Possible candidates: %s").formatted(
@@ -479,40 +481,41 @@ public class FeatureValidator extends ComposableValidator {
                     cause,
                     null
                 );
-                case QueryReferenceType(var query) -> {
-                    if (query instanceof ConcreteMainQuery mainQuery && mainQuery.getSource() != null) {
-                        if (!mainQuery.getSource().getJoins().isEmpty()) {
-                            var inferredFrom = mainQuery.getSource().getFrom().getClazz();
-                            warning(
-                                ("Inferred target class '%s' for source class %s while copying reference %s is "
-                                    + "a query with join which might be unintended "
-                                    + "and can lead to errors during transformation. "
-                                    + "Use explicit type to clarify the intended type.").formatted(
-                                    AstUtils.getTargetName(mainQuery),
-                                    formatClassifier(viewType, inferredFrom).quoted(),
-                                    formatClassifier(viewType, clazz).quotedWithMember(reference.getName())
-                                ),
-                                cause,
-                                null
-                            );
-                        } else if (!mainQuery.getSource().getGroupingExpressions().isEmpty()) {
-                            var inferredFrom = mainQuery.getSource().getFrom().getClazz();
-                            warning(
-                                ("Inferred target class '%s' for source class %s while copying reference %s is "
-                                    + "a query with group by which might be unintended "
-                                    + "and can lead to errors during transformation. "
-                                    + "Use explicit type to clarify the intended type.").formatted(
-                                    AstUtils.getTargetName(mainQuery),
-                                    formatClassifier(viewType, inferredFrom).quoted(),
-                                    formatClassifier(viewType, clazz).quotedWithMember(reference.getName())
-                                ),
-                                cause,
-                                null
-                            );
-                        }
+                case QueryReferenceType(var query)
+                    when query instanceof ConcreteMainQuery mainQuery && mainQuery.getSource() != null -> {
+                    if (!mainQuery.getSource().getJoins().isEmpty()) {
+                        var inferredFrom = mainQuery.getSource().getFrom().getClazz();
+                        warning(
+                            ("Inferred target class '%s' for source class %s while copying reference %s is "
+                                + "a query with join which might be unintended "
+                                + "and can lead to errors during transformation. "
+                                + "Use explicit type to clarify the intended type.").formatted(
+                                AstUtils.getTargetName(mainQuery),
+                                formatClassifier(viewType, inferredFrom).quoted(),
+                                formatClassifier(viewType, clazz).quotedWithMember(reference.getName())
+                            ),
+                            cause,
+                            null
+                        );
+                    } else if (!mainQuery.getSource().getGroupingExpressions().isEmpty()) {
+                        var inferredFrom = mainQuery.getSource().getFrom().getClazz();
+                        warning(
+                            ("Inferred target class '%s' for source class %s while copying reference %s is "
+                                + "a query with group by which might be unintended "
+                                + "and can lead to errors during transformation. "
+                                + "Use explicit type to clarify the intended type.").formatted(
+                                AstUtils.getTargetName(mainQuery),
+                                formatClassifier(viewType, inferredFrom).quoted(),
+                                formatClassifier(viewType, clazz).quotedWithMember(reference.getName())
+                            ),
+                            cause,
+                            null
+                        );
                     }
                 }
-                default -> {}
+                default -> {
+                    // other types need no check
+                }
             }
         }
     }

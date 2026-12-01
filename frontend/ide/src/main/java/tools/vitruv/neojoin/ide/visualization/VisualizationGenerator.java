@@ -220,10 +220,8 @@ public class VisualizationGenerator {
                             clazzIfNew(clazz);
                         }
                     }
-                    case EEnum eEnum -> {
-                        // enum might have already been generated from a class attribute
-                        enumerationIfNew(eEnum);
-                    }
+                    // enum might have already been generated from a class attribute
+                    case EEnum eEnum -> enumerationIfNew(eEnum);
                     default -> {
                         // other classifiers (data types) are not shown in this section
                     }

@@ -357,9 +357,8 @@ public class AQRBuilder {
                 options = AQRFeatureOptionsBuilder.build(feature, kind.source(), inferredType.isMany());
                 subQuery = concreteFeature.getSubQuery();
             }
-            case AbstractFeature abstractFeature -> {
+            case AbstractFeature abstractFeature ->
                 options = AQRFeatureOptionsBuilder.build(feature, null, AstUtils.isManyMultiplicityDefinition(feature));
-            }
             case null, default -> {
                 return fail("Feature must be either a concrete or an abstract feature");
             }
