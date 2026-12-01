@@ -14,7 +14,7 @@ import java.util.Optional;
 /**
  * Rule 23: CHANGE on abstract.
  * The reference declares the class as abstract, the view type allows direct instances of it.
- * Violation, because the view type then allos instances the reference rejects.
+ * Violation, because the view type then allows instances the reference rejects.
  */
 public class AbstractChangedRule extends ConformanceRule {
 

@@ -127,6 +127,49 @@ class TypeParseTest extends AbstractParseTest {
     }
 
     @Test
+    void ambiguousTargetClassWritesSourceClassWithQualifiedNameIfSimpleNameIsAmbiguous() {
+        var result = internalParse("""
+            export package to "http://example.com"
+
+            import "http://example.org/restaurant" as rest
+            import "http://example.org/menu"
+
+            from Restaurant r create {
+                r.sells
+            }
+
+            from rest.Food create TastyFood
+            from rest.Food create NotSoTastyFood
+            """);
+
+        assertThat(result)
+            .hasExactlyIssues(
+                "Ambiguous target class for source class 'rest.Food'. Possible candidates: NotSoTastyFood, TastyFood"
+            );
+    }
+
+    /**
+     * The explicit type {@code Food} is the implicit class of {@code menu.Food}, the value is a {@code rest.Food}.
+     */
+    @Test
+    void typeMismatchBetweenSourceClassesWithSameNameWritesQualifiedNames() {
+        var result = internalParse("""
+            export package to "http://example.com"
+
+            import "http://example.org/restaurant" as rest
+            import "http://example.org/menu"
+
+            from Root create Category
+
+            from Restaurant r create Place {
+                food: Food := r.sells.first
+            }
+            """);
+
+        assertThat(result).hasExactlyIssues("Type mismatch: cannot convert from rest.Food to menu.Food");
+    }
+
+    @Test
     void ambiguousTargetClassWithinCopiedClass() {
         var result = parse("""
             from Restaurant create
@@ -187,7 +230,7 @@ class TypeParseTest extends AbstractParseTest {
 
         assertThat(result)
             .hasExactlyIssues(
-                "Ambiguous target class for source class 'Food' while copying reference 'Store::foods'. "
+                "Ambiguous target class for source class 'Food' while copying reference 'rest.Store::foods'. "
                     + "Possible candidates: NotSoTastyFood, TastyFood",
                 "Ambiguous target class for source class 'Food' while copying reference 'Restaurant::sells'. "
                     + "Possible candidates: NotSoTastyFood, TastyFood"
@@ -336,5 +379,64 @@ class TypeParseTest extends AbstractParseTest {
             "Type mismatch: cannot convert from EShort (short) to EString (String)",
             "Type mismatch: cannot convert from EBoolean (boolean) to EShort (short)"
         );
+    }
+
+    @Test
+    void implicitClassCanBeUsedAsExplicitFeatureType() {
+        var result = parse("""
+            from Restaurant r create {
+                r.sells
+                first: Food := r.sells.head
+            }
+            """);
+
+        assertThat(result).hasNoIssues();
+    }
+
+    @Test
+    void nullCanBeAssignedToImplicitClassType() {
+        var result = parse("""
+            from Restaurant r create {
+                r.sells
+                none: Food := null
+            }
+            """);
+
+        assertThat(result).hasNoIssues();
+    }
+
+    @Test
+    void valueOfOtherClassCannotBeAssignedToImplicitClassType() {
+        var result = parse("""
+            from Restaurant r create {
+                r.sells
+                food: Food := r
+            }
+            """);
+
+        assertThat(result).hasExactlyIssues("Type mismatch: cannot convert from Restaurant to Food");
+    }
+
+    @Test
+    void dataTypeValueCannotBeAssignedToImplicitClassType() {
+        var result = parse("""
+            from Restaurant r create {
+                r.sells
+                f: Food := r.name
+            }
+            """);
+
+        assertThat(result).hasExactlyIssues("Type mismatch: cannot convert from EString to Food");
+    }
+
+    @Test
+    void sourceClassWithoutImplicitClassIsNotAFeatureType() {
+        var result = parse("""
+            from Restaurant r create {
+                first: Food := null
+            }
+            """);
+
+        assertThat(result).hasExactlyIssues("Food cannot be resolved.");
     }
 }

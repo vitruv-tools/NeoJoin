@@ -10,9 +10,11 @@ import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.resource.Resource;
 import org.jspecify.annotations.Nullable;
 import tools.vitruv.neojoin.common.ThrowingFunction;
+import tools.vitruv.neojoin.common.TypeCasts;
 import tools.vitruv.neojoin.model.AQR;
 import tools.vitruv.neojoin.model.AQRFeature;
 import tools.vitruv.neojoin.model.AQRTargetClass;
+import tools.vitruv.neojoin.model.ExpressionInterpreter;
 import tools.vitruv.neojoin.transformation.emf.source.GroupingSource;
 import tools.vitruv.neojoin.transformation.emf.source.InstanceSourceFactory;
 import tools.vitruv.neojoin.common.TypeCasts;
@@ -45,7 +47,7 @@ public class Transformator {
     private final Map<String, Object> parameters;
 
     private @Nullable EObject root;
-    private final TargetMap targetMap = new TargetMap();
+    private final TargetMap targetMap;
     private final List<ThrowingRunnable<TransformatorException>> delayedActions = new ArrayList<>();
 
     /**
@@ -71,6 +73,7 @@ public class Transformator {
         this.targetMetaModel = targetMetaModel;
         this.instanceSourceFactory = new InstanceSourceFactory(sourceInstanceModels);
         this.parameters = parameters;
+        this.targetMap = new TargetMap(aqr.imports());
     }
 
     /**
@@ -258,12 +261,10 @@ public class Transformator {
                 continue; // generated features are populated elsewhere
             }
 
-            if (feature instanceof AQRFeature.Attribute attr) {
-                populateAttribute(attr, target, source, context);
-            } else if (feature instanceof AQRFeature.Reference ref) {
-                populateReference(ref, target, source, context);
-            } else if (feature instanceof AQRFeature.EcoreReference ref) {
-                populateEcoreReference(ref, target, source, context);
+            switch (feature) {
+                case AQRFeature.Attribute attr -> populateAttribute(attr, target, source, context);
+                case AQRFeature.Reference ref -> populateReference(ref, target, source, context);
+                case AQRFeature.EcoreReference ref -> populateEcoreReference(ref, target, source, context);
             }
         }
     }
@@ -384,16 +385,18 @@ public class Transformator {
     ) throws TransformatorException {
         if (featureKind.expression() != null) {
             return context.evaluateExpression(Objects.requireNonNull(featureKind.expression()));
-        } else if (featureKind instanceof AQRFeature.Kind.Copy.Implicit(EStructuralFeature feature)) {
-            // the source may be an instance of a sub class of the class declaring the feature
-            check(source != null && feature.getEContainingClass().isSuperTypeOf(source.eClass()));
-            return source.eGet(feature);
-        } else if (featureKind instanceof AQRFeature.Kind.Override override) {
-            // the value is derived by the overriding kind, the overridden feature only provides type and modifiers
-            return evaluateFeature(override.overriding(), source, context);
-        } else {
-            return fail();
         }
+
+        return switch (featureKind) {
+            case AQRFeature.Kind.Copy.Implicit(EStructuralFeature feature) -> {
+                // the source may be an instance of a sub class of the class declaring the feature
+                check(source != null && feature.getEContainingClass().isSuperTypeOf(source.eClass()));
+                yield source.eGet(feature);
+            }
+            // the value is derived by the overriding kind, the overridden feature only provides type and modifiers
+            case AQRFeature.Kind.Override override -> evaluateFeature(override.overriding(), source, context);
+            default -> fail();
+        };
     }
 
     /**

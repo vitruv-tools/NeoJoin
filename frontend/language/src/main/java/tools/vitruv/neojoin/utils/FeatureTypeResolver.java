@@ -74,12 +74,11 @@ public class FeatureTypeResolver {
      * @return the type or {@code null} if the feature is neither an attribute nor a reference
      */
     public @Nullable FeatureType resolveCopied(EStructuralFeature feature) {
-        if (feature instanceof EAttribute attribute) {
-            return new AttributeType(attribute.getEAttributeType());
-        } else if (feature instanceof EReference reference) {
-            return resolveSourceClass(reference.getEReferenceType());
-        }
-        return null;
+        return switch (feature) {
+            case EAttribute attribute -> new AttributeType(attribute.getEAttributeType());
+            case EReference reference -> resolveSourceClass(reference.getEReferenceType());
+            case null, default -> null;
+        };
     }
 
     /**
@@ -126,12 +125,14 @@ public class FeatureTypeResolver {
     private static @Nullable FeatureType resolveExplicitType(EObject explicitType) {
         if (explicitType.eIsProxy()) {
             return null;
-        } else if (explicitType instanceof EDataType dataType) {
-            return new AttributeType(dataType);
-        } else if (explicitType instanceof Query query) {
-            return new QueryReferenceType(query);
         }
-        return null;
+
+        return switch (explicitType) {
+            case EDataType dataType -> new AttributeType(dataType);
+            case Query query -> new QueryReferenceType(query);
+            case EClass implicitClass -> new ImplicitReferenceType(implicitClass); // name of an implicit class
+            default -> null;
+        };
     }
 
     private @Nullable FeatureType resolveInferredType(ConcreteFeature feature) {
@@ -144,18 +145,19 @@ public class FeatureTypeResolver {
             return null;
         }
 
-        if (inferredType.classifier() instanceof EDataType inferredDataType) {
-            if (feature.getOp() == FeatureOp.COPY) {
-                var copied = AstUtils.getReferencedFeatureOrNull(feature.getExpression(), expressionHelper);
-                if (copied != null && copied.getEType() instanceof EDataType copiedDataType) {
-                    return new AttributeType(copiedDataType);
+        return switch (inferredType.classifier()) {
+            case EDataType inferredDataType -> {
+                if (feature.getOp() == FeatureOp.COPY) {
+                    var copied = AstUtils.getReferencedFeatureOrNull(feature.getExpression(), expressionHelper);
+                    if (copied != null && copied.getEType() instanceof EDataType copiedDataType) {
+                        yield new AttributeType(copiedDataType);
+                    }
                 }
+                yield new AttributeType(inferredDataType);
             }
-            return new AttributeType(inferredDataType);
-        } else if (inferredType.classifier() instanceof EClass inferredClass) {
-            return resolveSourceClass(inferredClass);
-        }
-        return null;
+            case EClass inferredClass -> resolveSourceClass(inferredClass);
+            case null, default -> null;
+        };
     }
 
 }

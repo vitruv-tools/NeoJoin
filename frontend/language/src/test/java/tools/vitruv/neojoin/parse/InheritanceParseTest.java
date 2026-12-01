@@ -257,7 +257,7 @@ class InheritanceParseTest extends AbstractInheritanceParseTest {
             }
             """);
 
-        var message = "Ambiguous super class for implicit target class of source class 'Dog'. "
+        var message = "Ambiguous super class for implicit class of source class 'Dog'. "
             + "Possible candidates: A1, A2";
         assertThat(result)
             .hasIssueAt(message, "k.star")
@@ -265,20 +265,21 @@ class InheritanceParseTest extends AbstractInheritanceParseTest {
     }
 
     @Test
-    void implicitClassWithSuperClassCandidateWithMissingFeatureWarns() {
+    void implicitClassWithSuperClassCandidateWithMissingFeaturesWarns() {
         var result = parseWithKennel("""
             from Kennel k create KennelT {
                 k.name
                 k.animals create Animal {
                     name = it.name
                     tag = it.name
+                    code = it.name
                 }
                 k.dogs
             }
             """);
 
-        var message = "Implicit target class of source class 'Dog' is not linked to super class 'Animal', "
-            + "because it has no matching feature (same name, type and modifiers) for: tag";
+        var message = "Implicit class of source class 'Dog' is not linked to super class 'Animal', "
+            + "because it has no matching feature (same name, type and modifiers) for: tag, code";
         assertThat(result)
             .hasIssueAt(message, "k.dogs")
             .hasIssueWithSeverity(Severity.WARNING, message)
@@ -317,8 +318,8 @@ class InheritanceParseTest extends AbstractInheritanceParseTest {
 
         assertThat(result).hasIssueWithSeverity(
             Severity.WARNING,
-            "Implicit target class of source class 'Puppy' is not linked to super class 'Dog', "
-                + "because it has no matching feature (same name, type and modifiers) for: name"
+            "Implicit class of source class 'Puppy' is not linked to super class 'Dog', "
+                + "because it has no matching feature (same name, type and modifiers) for: 'name'"
         );
     }
 
@@ -337,8 +338,8 @@ class InheritanceParseTest extends AbstractInheritanceParseTest {
 
         assertThat(result).hasIssueWithSeverity(
             Severity.WARNING,
-            "Implicit target class of source class 'Puppy' is not linked to super class 'Dog', "
-                + "because it has no matching feature (same name, type and modifiers) for: breed"
+            "Implicit class of source class 'Puppy' is not linked to super class 'Dog', "
+                + "because it has no matching feature (same name, type and modifiers) for: 'breed'"
         );
     }
 
@@ -361,8 +362,8 @@ class InheritanceParseTest extends AbstractInheritanceParseTest {
 
         assertThat(result).hasIssueWithSeverity(
             Severity.WARNING,
-            "Implicit target class of source class 'Dog' is not linked to super class 'Animal', "
-                + "because it has no matching feature (same name, type and modifiers) for: name"
+            "Implicit class of source class 'Dog' is not linked to super class 'Animal', "
+                + "because it has no matching feature (same name, type and modifiers) for: 'name'"
         );
     }
 
@@ -637,4 +638,73 @@ class InheritanceParseTest extends AbstractInheritanceParseTest {
         );
     }
 
+    /**
+     * The implicit class Dog extends the implicit class Animal, so a Dog is assignable to the type Animal.
+     */
+    @Test
+    void valueOfImplicitSubClassCanBeAssignedToImplicitSuperClassType() {
+        var result = parseWithKennel("""
+            from Kennel k create K {
+                k.animals
+                k.star
+                animal: Animal := k.star
+            }
+            """);
+
+        assertThat(result).hasNoIssues();
+    }
+
+    @Test
+    void valueOfSourceSubClassWithoutImplicitClassCannotBeAssignedToImplicitSuperClassType() {
+        var result = parseWithKennel("""
+            from Kennel k create K {
+                k.animals
+                first: Animal := k.puppy
+            }
+            """);
+
+        assertThat(result).hasExactlyIssues("Type mismatch: cannot convert from Puppy to Animal");
+    }
+
+    @Test
+    void valueOfSourceSubClassSelectedByUnrelatedQueryCannotBeAssignedToImplicitSuperClassType() {
+        var result = parseWithKennel("""
+            from Dog create D
+            from Kennel k create K {
+                k.animals
+                a: Animal := k.star
+            }
+            """);
+
+        assertThat(result).hasExactlyIssues("Type mismatch: cannot convert from Dog to Animal");
+    }
+
+    @Test
+    void valueOfImplicitSuperClassCannotBeAssignedToImplicitSubClassType() {
+        var result = parseWithKennel("""
+            from Kennel k create K {
+                k.animals
+                k.star
+                d: Dog := k.animals.head
+            }
+            """);
+
+        assertThat(result).hasExactlyIssues("Type mismatch: cannot convert from Animal to Dog");
+    }
+
+    @Test
+    void abstractFeatureOfImplicitClassTypeCanBeOverriddenWithValueOfImplicitSubClass() {
+        var result = parseWithKennel("""
+            abstract A {
+                a: Animal
+            }
+            from Kennel k create B extends A {
+                k.animals
+                k.star
+                a := k.star
+            }
+            """);
+
+        assertThat(result).hasNoIssues();
+    }
 }

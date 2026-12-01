@@ -7,12 +7,14 @@ import org.eclipse.xtext.validation.Check;
 import tools.vitruv.neojoin.ast.Query;
 import tools.vitruv.neojoin.ast.ViewTypeDefinition;
 import tools.vitruv.neojoin.common.Pair;
-import tools.vitruv.neojoin.jvmmodel.ExpressionHelper;
 import tools.vitruv.neojoin.utils.FeatureInfo;
 import tools.vitruv.neojoin.utils.FeatureInfoResolver;
-import tools.vitruv.neojoin.utils.ImplicitSuperClassFinder;
+import tools.vitruv.neojoin.utils.ImplicitClassCache;
 
 import java.util.stream.Collectors;
+
+import static tools.vitruv.neojoin.validation.MessageFormatting.formatClassifier;
+import static tools.vitruv.neojoin.validation.MessageFormatting.formatNames;
 
 /**
  * Validates the super classes that {@link tools.vitruv.neojoin.aqr.AQRBuilder} links to implicit
@@ -26,10 +28,10 @@ import java.util.stream.Collectors;
 public class ImplicitSuperClassValidator extends ComposableValidator {
 
     @Inject
-    private ExpressionHelper expressionHelper;
+    private ImplicitClassCache implicitClassCache;
 
     /**
-     * Checks that an implicit target class has an unambiguous super class.
+     * Checks that an implicit class has an unambiguous super class.
      * <p>
      * {@code AQRBuilder} fails if several target classes exist on the nearest level of the source class hierarchy, so
      * this is reported here instead. The corresponding check in {@code AQRBuilder} stays as the safeguard for queries
@@ -38,14 +40,16 @@ public class ImplicitSuperClassValidator extends ComposableValidator {
      */
     @Check
     public void checkAmbiguousImplicitSuperClasses(ViewTypeDefinition viewType) {
-        var finder = new ImplicitSuperClassFinder(viewType, expressionHelper);
+        var finder = implicitClassCache.getFinder(viewType);
         finder.getImplicitClasses().forEach((sourceClass, cause) -> {
             var candidates = finder.findCandidates(sourceClass);
             if (candidates.size() > 1) {
+                var formattedSourceClass = formatClassifier(viewType, sourceClass);
                 error(
-                    ("Ambiguous super class for implicit target class of source class '%s'. "
+                    ("Ambiguous super class for implicit class of source class %s. "
                         + "Possible candidates: %s").formatted(
-                        sourceClass.getName(), candidates.stream().map(Pair::left).collect(Collectors.joining(", "))
+                        formattedSourceClass.quoted(),
+                        candidates.stream().map(Pair::left).collect(Collectors.joining(", "))
                     ),
                     cause,
                     null
@@ -55,7 +59,7 @@ public class ImplicitSuperClassValidator extends ComposableValidator {
     }
 
     /**
-     * Warns if an implicit target class is not linked to its super class, because it has no equivalent feature (same
+     * Warns if an implicit class is not linked to its super class, because it has no equivalent feature (same
      * name, type and modifiers) for each feature of the candidate.
      * <p>
      * An implicit class has the features of its source class. An override takes the type and the modifiers of the
@@ -64,20 +68,22 @@ public class ImplicitSuperClassValidator extends ComposableValidator {
      */
     @Check
     public void checkImplicitClassesMatchSuperClasses(ViewTypeDefinition viewType) {
-        var finder = new ImplicitSuperClassFinder(viewType, expressionHelper);
+        var finder = implicitClassCache.getFinder(viewType);
         var featureInfoResolver = finder.createFeatureInfoResolver();
         finder.getImplicitClasses().forEach((sourceClass, cause) -> {
             var candidates = finder.findCandidates(sourceClass);
             // an implicit candidate (no query) always matches: both have the features of the source classes
-            if (candidates.size() == 1 && candidates.get(0).right() != null) {
+            if (candidates.size() == 1 && candidates.getFirst().right() != null) {
                 checkImplicitClassMatchesSuperClass(
-                    sourceClass, candidates.get(0).left(), candidates.get(0).right(), cause, featureInfoResolver
+                    viewType,
+                    sourceClass, candidates.getFirst().left(), candidates.getFirst().right(), cause, featureInfoResolver
                 );
             }
         });
     }
 
     private void checkImplicitClassMatchesSuperClass(
+        ViewTypeDefinition viewType,
         EClass sourceClass,
         String superClassName,
         Query superClass,
@@ -98,10 +104,11 @@ public class ImplicitSuperClassValidator extends ComposableValidator {
             .distinct()
             .toList();
         if (!missingNames.isEmpty()) {
+            var formattedSourceClass = formatClassifier(viewType, sourceClass);
             warning(
-                ("Implicit target class of source class '%s' is not linked to super class '%s', "
+                ("Implicit class of source class %s is not linked to super class '%s', "
                     + "because it has no matching feature (same name, type and modifiers) for: %s").formatted(
-                    sourceClass.getName(), superClassName, String.join(", ", missingNames)
+                    formattedSourceClass.quoted(), superClassName, formatNames(missingNames)
                 ),
                 cause,
                 null

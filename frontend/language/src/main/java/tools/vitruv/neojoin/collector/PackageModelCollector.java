@@ -35,10 +35,9 @@ public class PackageModelCollector extends AbstractModelCollector {
     public Pair<List<CollectorIssue>, EPackage.Registry> collect() {
         var state = new CollectionState();
         for (var result : loadResources(state.resourceSet, state.issues)) {
-            if (result instanceof LoadResult.Loaded loaded) {
-                state.add(loaded);
-            } else if (result instanceof LoadResult.Failed failed) {
-                state.issues.add(failed.toIssue());
+            switch (result) {
+                case LoadResult.Loaded loaded -> state.add(loaded);
+                case LoadResult.Failed failed -> state.issues.add(failed.toIssue());
             }
         }
 
@@ -106,10 +105,10 @@ public class PackageModelCollector extends AbstractModelCollector {
          */
         void register() {
             loaded.forEach((namespaceUri, candidates) -> {
-                resourceSet.getPackageRegistry().put(namespaceUri, candidates.get(0));
+                resourceSet.getPackageRegistry().put(namespaceUri, candidates.getFirst());
                 if (candidates.size() == 1) {
-                    registry.put(namespaceUri, candidates.get(0));
-                    packages.add(candidates.get(0));
+                    registry.put(namespaceUri, candidates.getFirst());
+                    packages.add(candidates.getFirst());
                 } else {
                     issues.add(new CollectorIssue.DuplicateNamespaceUri(
                         namespaceUri,

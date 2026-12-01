@@ -69,8 +69,9 @@ class DiamondInheritanceAQRTest extends AbstractKennelTest {
             )
             .hasNoMoreTargetClasses();
 
-        var name = find(aqr, "D").features().get(0);
-        assertThat(((AQRFeature.Kind.Override) name.kind()).overridden()).isEqualTo(find(aqr, "B").features().get(0));
+        var name = find(aqr, "D").features().getFirst();
+        assertThat(((AQRFeature.Kind.Override) name.kind()).overridden())
+            .isEqualTo(find(aqr, "B").features().getFirst());
     }
 
     /**
@@ -98,8 +99,9 @@ class DiamondInheritanceAQRTest extends AbstractKennelTest {
             }
             """);
 
-        var pal = find(aqr, "E").features().get(0);
-        assertThat(((AQRFeature.Kind.Override) pal.kind()).overridden()).isEqualTo(find(aqr, "B").features().get(0));
+        var pal = find(aqr, "E").features().getFirst();
+        assertThat(((AQRFeature.Kind.Override) pal.kind()).overridden())
+            .isEqualTo(find(aqr, "B").features().getFirst());
     }
 
 }

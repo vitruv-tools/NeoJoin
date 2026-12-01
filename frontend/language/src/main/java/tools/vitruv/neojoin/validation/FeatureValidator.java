@@ -12,14 +12,12 @@ import org.eclipse.xtext.xbase.XMemberFeatureCall;
 import org.eclipse.xtext.xbase.typesystem.IBatchTypeResolver;
 import org.eclipse.xtext.xbase.typesystem.references.LightweightTypeReference;
 import org.jspecify.annotations.Nullable;
-import tools.vitruv.neojoin.Constants;
 import tools.vitruv.neojoin.Formatting;
 import tools.vitruv.neojoin.aqr.AQRFeatureOptionsBuilder;
 import tools.vitruv.neojoin.ast.AstPackage;
 import tools.vitruv.neojoin.ast.ConcreteBody;
 import tools.vitruv.neojoin.ast.ConcreteFeature;
 import tools.vitruv.neojoin.ast.ConcreteMainQuery;
-import tools.vitruv.neojoin.ast.Feature;
 import tools.vitruv.neojoin.ast.FeatureOp;
 import tools.vitruv.neojoin.ast.MainQuery;
 import tools.vitruv.neojoin.ast.Query;
@@ -34,7 +32,7 @@ import tools.vitruv.neojoin.utils.FeatureType.AmbiguousReferenceType;
 import tools.vitruv.neojoin.utils.FeatureType.ImplicitReferenceType;
 import tools.vitruv.neojoin.utils.FeatureType.QueryReferenceType;
 import tools.vitruv.neojoin.utils.FeatureTypeResolver;
-import tools.vitruv.neojoin.utils.ImplicitClassCollector;
+import tools.vitruv.neojoin.utils.ImplicitClassCache;
 
 import java.util.HashSet;
 import java.util.List;
@@ -43,10 +41,15 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
+import static tools.vitruv.neojoin.validation.MessageFormatting.formatClassifier;
+
 public class FeatureValidator extends ComposableValidator {
 
     @Inject
     private ExpressionHelper expressionHelper;
+
+    @Inject
+    private ImplicitClassCache implicitClassCache;
 
     @Check
     public void checkUniqueFeatureNames(Query query) {
@@ -78,7 +81,7 @@ public class FeatureValidator extends ComposableValidator {
             .forEach(entry -> {
                 for (var feature : entry.getValue()) {
                     error(
-                        "Duplicated feature name: " + entry.getKey(),
+                        "Duplicated feature name '%s'".formatted(entry.getKey()),
                         feature,
                         AstPackage.Literals.FEATURE__NAME
                     );
@@ -128,37 +131,67 @@ public class FeatureValidator extends ComposableValidator {
             return;
         }
 
-        if (inferredType.classifier() == null) { // null expression
+        var inferredClassifier = inferredType.classifier();
+        if (inferredClassifier == null) { // null expression
             checkNullExpression(feature);
             return;
         }
 
         if (feature.getSubQuery() != null) {
-            checkSubQuery(feature, inferredType.classifier());
+            checkSubQuery(feature, inferredClassifier);
         }
 
-        if (feature.getSubQuery() != null && inferredType.classifier() instanceof EDataType dataType) {
+        if (feature.getSubQuery() != null && inferredClassifier instanceof EDataType dataType) {
             error(
-                "Cannot use a subquery with an attribute expression (%s)".formatted(dataType.getName()),
+                "Cannot use a subquery with an attribute expression (%s)".formatted(
+                    formatClassifier(AstUtils.getViewType(feature), dataType).plain()
+                ),
                 feature,
                 AstPackage.Literals.CONCRETE_FEATURE__SUB_QUERY
             );
         }
 
-        if (feature.getType() instanceof Query query) {
-            checkQueryType(feature, query, inferredType.classifier());
-        } else if (feature.getType() instanceof EEnum eEnum) {
-            checkEnumType(feature, eEnum, inferredType);
-        } else if (feature.getType() instanceof EDataType eDataType) {
-            checkEDataType(feature, eDataType, inferredType);
+        switch (feature.getType()) {
+            case Query query -> checkQueryType(feature, query, inferredClassifier);
+            case EEnum eEnum -> checkEnumType(feature, eEnum, inferredClassifier);
+            case EDataType eDataType -> checkEDataType(feature, eDataType, inferredClassifier);
+            case EClass implicitClass -> checkImplicitClassType(feature, implicitClass, inferredClassifier);
+            case null, default -> {
+                // no explicit type or a type without checks
+            }
         }
     }
 
-    private void checkEnumType(ConcreteFeature feature, EEnum eEnum, TypeInfo inferredType) {
-        if (inferredType.classifier() != feature.getType()) {
+    /**
+     * Checks that the inferred class is the source class of the explicit implicit class or a source class whose
+     * implicit class is linked to it as implicit sub class. Otherwise the target instance of the value is not an
+     * instance of the implicit class, so the transformation would fail: {@code TargetMap#get} of the EMF backend
+     * throws "no target instance of class ... found for source instance of class ..." when the reference is set.
+     */
+    private void checkImplicitClassType(ConcreteFeature feature, EClass explicitType, EClassifier inferredClassifier) {
+        var viewType = AstUtils.getViewType(feature);
+        if (inferredClassifier instanceof EClass inferredClass
+            && implicitClassCache.getFinder(viewType).isSameOrImplicitSubClass(inferredClass, explicitType)) {
+            return;
+        }
+
+        error(
+            "Type mismatch: cannot convert from %s to %s".formatted(
+                formatClassifier(viewType, inferredClassifier).plain(),
+                formatClassifier(viewType, explicitType).plain()
+            ),
+            feature,
+            AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
+        );
+    }
+
+    private void checkEnumType(ConcreteFeature feature, EEnum eEnum, EClassifier inferredClassifier) {
+        if (inferredClassifier != feature.getType()) {
+            var viewType = AstUtils.getViewType(feature);
             error(
                 "Type mismatch: cannot convert from %s to %s".formatted(
-                    inferredType.classifier().getName(), eEnum.getName()
+                    formatClassifier(viewType, inferredClassifier).plain(),
+                    formatClassifier(viewType, eEnum).plain()
                 ),
                 feature,
                 AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
@@ -169,21 +202,22 @@ public class FeatureValidator extends ComposableValidator {
     /**
      * Checks whether the inferred type can be applied to the feature.
      * NOTE: This does not cover enums since they are handled separately
-     *       (see: {@link  FeatureValidator#checkEnumType(ConcreteFeature feature, EEnum eEnum, TypeInfo
-     *       inferredType)}).
+     *       (see: {@link  FeatureValidator#checkEnumType(ConcreteFeature feature, EEnum eEnum,
+     *       EClassifier inferredClassifier)}).
      *
      * @param feature the feature to be checked against.
      * @param eDataType the type of the feature.
-     * @param inferredType the inferred type for the feature.
+     * @param inferredClassifier the inferred type for the feature.
      */
-    private void checkEDataType(ConcreteFeature feature, EDataType eDataType, TypeInfo inferredType) {
-        if (inferredType.classifier() instanceof EDataType && !(inferredType.classifier() instanceof EEnum)) {
-            if (!TypeCasts.canCast(inferredType.classifier().getInstanceClass(), eDataType.getInstanceClass())) {
+    private void checkEDataType(ConcreteFeature feature, EDataType eDataType, EClassifier inferredClassifier) {
+        var viewType = AstUtils.getViewType(feature);
+        if (inferredClassifier instanceof EDataType && !(inferredClassifier instanceof EEnum)) {
+            if (!TypeCasts.canCast(inferredClassifier.getInstanceClass(), eDataType.getInstanceClass())) {
                 error(
                     "Type mismatch: cannot convert from %s (%s) to %s (%s)".formatted(
-                        inferredType.classifier().getName(),
-                        inferredType.classifier().getInstanceClass().getSimpleName(),
-                        eDataType.getName(),
+                        formatClassifier(viewType, inferredClassifier).plain(),
+                        inferredClassifier.getInstanceClass().getSimpleName(),
+                        formatClassifier(viewType, eDataType).plain(),
                         eDataType.getInstanceClass().getSimpleName()
                     ),
                     feature,
@@ -193,7 +227,8 @@ public class FeatureValidator extends ComposableValidator {
         } else {
             error(
                 "Type mismatch: cannot convert from %s to %s".formatted(
-                    inferredType.classifier().getName(), eDataType.getName()
+                    formatClassifier(viewType, inferredClassifier).plain(),
+                    formatClassifier(viewType, eDataType).plain()
                 ),
                 feature,
                 AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
@@ -217,7 +252,9 @@ public class FeatureValidator extends ComposableValidator {
     private void checkSubQuery(ConcreteFeature feature, @Nullable EClassifier inferredClassifier) {
         if (inferredClassifier instanceof EDataType dataType) {
             error(
-                "Cannot use a subquery with an attribute expression (%s)".formatted(dataType.getName()),
+                "Cannot use a subquery with an attribute expression (%s)".formatted(
+                    formatClassifier(AstUtils.getViewType(feature), dataType).plain()
+                ),
                 feature,
                 AstPackage.Literals.CONCRETE_FEATURE__SUB_QUERY
             );
@@ -239,8 +276,8 @@ public class FeatureValidator extends ComposableValidator {
                 // the target class of the inferred type must be unambiguously assignable to the explicit type,
                 // otherwise the transformation could not decide which target instance to reference
                 error(
-                    "Ambiguous target class for source class '%s'. Possible candidates: %s".formatted(
-                        inferredClass.getName(),
+                    "Ambiguous target class for source class %s. Possible candidates: %s".formatted(
+                        formatClassifier(viewType, inferredClass).quoted(),
                         assignable.stream().map(q -> AstUtils.getTargetName(q, expressionHelper)).sorted()
                             .collect(Collectors.joining(", "))
                     ),
@@ -261,7 +298,8 @@ public class FeatureValidator extends ComposableValidator {
 
         error(
             "Type mismatch: cannot convert from %s to %s".formatted(
-                inferredClassifier.getName(), AstUtils.getTargetName(explicitType, expressionHelper)
+                formatClassifier(AstUtils.getViewType(feature), inferredClassifier).plain(),
+                AstUtils.getTargetName(explicitType, expressionHelper)
             ),
             feature,
             AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
@@ -365,18 +403,18 @@ public class FeatureValidator extends ComposableValidator {
         HashSet<EClass> alreadyChecked
     ) {
         var type = typeResolver.resolve(feature);
-        if (type instanceof ImplicitReferenceType implicitType) { // implicit copy of target class
-            checkCopiedClass(
-                implicitType.sourceClass(),
+        switch (type) {
+            // implicit copy of target class
+            case ImplicitReferenceType(var sourceClass) -> checkCopiedClass(
+                sourceClass,
                 typeResolver,
                 (Query) feature.eContainer().eContainer(),
                 alreadyChecked
             );
-        } else if (type instanceof AmbiguousReferenceType ambiguousType) {
-            error(
-                "Ambiguous target class for source class '%s'. Possible candidates: %s".formatted(
-                    ambiguousType.sourceClass().getName(),
-                    ambiguousType.candidates().stream()
+            case AmbiguousReferenceType(var sourceClass, var candidates) -> error(
+                "Ambiguous target class for source class %s. Possible candidates: %s".formatted(
+                    formatClassifier(AstUtils.getViewType(feature), sourceClass).quoted(),
+                    candidates.stream()
                         .map(q -> AstUtils.getTargetName(q, expressionHelper))
                         .sorted()
                         .collect(Collectors.joining(", "))
@@ -384,8 +422,8 @@ public class FeatureValidator extends ComposableValidator {
                 feature,
                 AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
             );
-        } else if (type instanceof QueryReferenceType queryType) {
-            if (queryType.query() instanceof ConcreteMainQuery mainQuery && mainQuery.getSource() != null) {
+            case QueryReferenceType(var query)
+                when query instanceof ConcreteMainQuery mainQuery && mainQuery.getSource() != null -> {
                 if (!mainQuery.getSource().getJoins().isEmpty()) {
                     warning(
                         ("Inferred type '%s' is a query with join which might be unintended "
@@ -406,6 +444,9 @@ public class FeatureValidator extends ComposableValidator {
                     );
                 }
             }
+            case null, default -> {
+                // other types need no check
+            }
         }
     }
 
@@ -420,16 +461,18 @@ public class FeatureValidator extends ComposableValidator {
             return;
         }
 
+        var viewType = AstUtils.getViewType(cause);
         for (var reference : clazz.getEAllReferences()) {
             var type = typeResolver.resolveSourceClass(reference.getEReferenceType());
-            if (type instanceof ImplicitReferenceType) { // -> implicit copy of target class
-                checkCopiedClass(reference.getEReferenceType(), typeResolver, cause, alreadyChecked);
-            } else if (type instanceof AmbiguousReferenceType ambiguousType) {
-                error(
-                    ("Ambiguous target class for source class '%s' while copying reference '%s::%s'. "
+            switch (type) {
+                // implicit copy of target class
+                case ImplicitReferenceType implicitType ->
+                    checkCopiedClass(reference.getEReferenceType(), typeResolver, cause, alreadyChecked);
+                case AmbiguousReferenceType ambiguousType -> error(
+                    ("Ambiguous target class for source class %s while copying reference %s. "
                         + "Possible candidates: %s").formatted(
-                        reference.getEReferenceType().getName(),
-                        clazz.getName(), reference.getName(),
+                        formatClassifier(viewType, reference.getEReferenceType()).quoted(),
+                        formatClassifier(viewType, clazz).quotedWithMember(reference.getName()),
                         ambiguousType.candidates().stream()
                             .map(q -> AstUtils.getTargetName(q, expressionHelper))
                             .sorted()
@@ -438,35 +481,40 @@ public class FeatureValidator extends ComposableValidator {
                     cause,
                     null
                 );
-            } else if (type instanceof QueryReferenceType queryType) {
-                if (queryType.query() instanceof ConcreteMainQuery mainQuery && mainQuery.getSource() != null) {
+                case QueryReferenceType(var query)
+                    when query instanceof ConcreteMainQuery mainQuery && mainQuery.getSource() != null -> {
                     if (!mainQuery.getSource().getJoins().isEmpty()) {
+                        var inferredFrom = mainQuery.getSource().getFrom().getClazz();
                         warning(
-                            ("Inferred target class '%s' for source class '%s' while copying reference '%s::%s' is "
+                            ("Inferred target class '%s' for source class %s while copying reference %s is "
                                 + "a query with join which might be unintended "
                                 + "and can lead to errors during transformation. "
                                 + "Use explicit type to clarify the intended type.").formatted(
                                 AstUtils.getTargetName(mainQuery),
-                                mainQuery.getSource().getFrom().getClazz().getName(),
-                                clazz.getName(), reference.getName()
+                                formatClassifier(viewType, inferredFrom).quoted(),
+                                formatClassifier(viewType, clazz).quotedWithMember(reference.getName())
                             ),
                             cause,
                             null
                         );
                     } else if (!mainQuery.getSource().getGroupingExpressions().isEmpty()) {
+                        var inferredFrom = mainQuery.getSource().getFrom().getClazz();
                         warning(
-                            ("Inferred target class '%s' for source class '%s' while copying reference '%s::%s' is "
+                            ("Inferred target class '%s' for source class %s while copying reference %s is "
                                 + "a query with group by which might be unintended "
                                 + "and can lead to errors during transformation. "
                                 + "Use explicit type to clarify the intended type.").formatted(
                                 AstUtils.getTargetName(mainQuery),
-                                mainQuery.getSource().getFrom().getClazz().getName(),
-                                clazz.getName(), reference.getName()
+                                formatClassifier(viewType, inferredFrom).quoted(),
+                                formatClassifier(viewType, clazz).quotedWithMember(reference.getName())
                             ),
                             cause,
                             null
                         );
                     }
+                }
+                default -> {
+                    // other types need no check
                 }
             }
         }
@@ -483,7 +531,7 @@ public class FeatureValidator extends ComposableValidator {
             .filter(query -> AstUtils.hasRootReference(query, expressionHelper))
             .map(query -> AstUtils.getTargetName(query, expressionHelper));
         // implicit classes of abstract source classes are abstract
-        var implicitClassNames = ImplicitClassCollector.collect(viewType, expressionHelper).keySet().stream()
+        var implicitClassNames = implicitClassCache.getImplicitClasses(viewType).keySet().stream()
             .filter(sourceClass -> !sourceClass.isAbstract())
             .map(EClass::getName);
         var allNames = Stream.concat(queryNames, implicitClassNames)

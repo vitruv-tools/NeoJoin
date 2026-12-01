@@ -1,13 +1,17 @@
 package tools.vitruv.neojoin.utils;
 
 import org.eclipse.emf.ecore.EClass;
+import org.eclipse.emf.ecore.EClassifier;
+import org.eclipse.emf.ecore.EDataType;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.EPackage;
 import org.eclipse.emf.ecore.EStructuralFeature;
 import org.eclipse.emf.ecore.ETypedElement;
+import org.eclipse.emf.ecore.EcorePackage;
 import org.eclipse.xtext.EcoreUtil2;
 import org.eclipse.xtext.xbase.XExpression;
 import org.jspecify.annotations.Nullable;
+import tools.vitruv.neojoin.Constants;
 import tools.vitruv.neojoin.aqr.AQRFeatureOptionsBuilder;
 import tools.vitruv.neojoin.ast.AbstractBody;
 import tools.vitruv.neojoin.ast.AbstractMainQuery;
@@ -25,6 +29,8 @@ import tools.vitruv.neojoin.ast.Query;
 import tools.vitruv.neojoin.ast.Source;
 import tools.vitruv.neojoin.ast.SubQuery;
 import tools.vitruv.neojoin.ast.ViewTypeDefinition;
+import tools.vitruv.neojoin.common.ClassifierNames;
+import tools.vitruv.neojoin.common.EMFUtils;
 import tools.vitruv.neojoin.common.Pair;
 import tools.vitruv.neojoin.common.Utils;
 import tools.vitruv.neojoin.jvmmodel.ExpressionHelper;
@@ -39,6 +45,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
 import static tools.vitruv.neojoin.common.Assertions.fail;
@@ -184,20 +191,6 @@ public final class AstUtils {
         return imp.getAlias() != null ? imp.getAlias() : imp.getPackage().getName();
     }
 
-    /**
-     * Returns the name with which the given package can be referenced within the query.
-     *
-     * @return the alias of the import of the package (see {@link #getImportAlias}) or {@code null} if the package is
-     *     not imported
-     */
-    public static @Nullable String findImportAlias(ViewTypeDefinition viewType, EPackage pack) {
-        return viewType.getImports().stream()
-            .filter(imp -> imp.getPackage() == pack)
-            .findFirst()
-            .map(AstUtils::getImportAlias)
-            .orElse(null);
-    }
-
     public static Stream<Import> getValidImports(ViewTypeDefinition viewType) {
         return viewType.getImports().stream()
             // filter out unresolved imports
@@ -211,6 +204,52 @@ public final class AstUtils {
         return getValidImports(viewType)
             .map(imp -> Map.entry(getImportAlias(imp), imp.getPackage()))
             .collect(Utils.toMapIgnoreDuplicates()); // ignore duplicates -> will be handled in validator
+    }
+
+    /**
+     * Returns a map from alias to package for all packages whose data types can be used as explicit feature type: the
+     * {@link #getImportedPackagesByAlias imported packages} and Ecore, which is always available.
+     */
+    public static Map<String, EPackage> getFeatureTypePackagesByAlias(ViewTypeDefinition viewType) {
+        var packages = getImportedPackagesByAlias(viewType);
+        packages.put(Constants.EcoreAlias, EcorePackage.eINSTANCE);
+        return packages;
+    }
+
+    /**
+     * Returns all data types (including enumerations) that can be used as explicit feature type, grouped by name:
+     * those of the {@link #getFeatureTypePackagesByAlias feature type packages} and their sub packages.
+     */
+    public static Map<String, List<EDataType>> getFeatureTypeDataTypes(ViewTypeDefinition viewType) {
+        return getFeatureTypePackagesByAlias(viewType).values().stream()
+            .flatMap(EMFUtils::getAllEDataTypes)
+            .distinct()
+            .collect(Collectors.groupingBy(EDataType::getName));
+    }
+
+    /**
+     * Returns all classes of the {@link #getImportedPackagesByAlias imported packages} and their sub packages, grouped
+     * by name. These are the classes that can be referenced in a query.
+     */
+    public static Map<String, List<EClass>> getImportedClassesByName(ViewTypeDefinition viewType) {
+        return getImportedPackagesByAlias(viewType).values().stream()
+            .flatMap(EMFUtils::getAllEClassifiers)
+            .filter(EClass.class::isInstance)
+            .map(EClass.class::cast)
+            .distinct()
+            .collect(Collectors.groupingBy(EClass::getName));
+    }
+
+    /**
+     * Returns the segments of the fully qualified name of the given classifier: the given alias of the root package,
+     * the names of the sub packages and the name of the classifier.
+     *
+     * @param classifier classifier to get the fully qualified name segments for
+     * @param rootAlias  alias to use as the first segment (e.g. the root package alias)
+     * @return segments of the fully qualified name of the classifier
+     */
+    public static List<String> getQualifiedNameSegments(EClassifier classifier, String rootAlias) {
+        return ClassifierNames.getQualifiedNameSegments(classifier, rootAlias);
     }
 
     /**
@@ -304,19 +343,22 @@ public final class AstUtils {
     ) {
         var queriesBySourceClass = new HashMap<EClass, Set<Query>>();
         getAllQueries(viewType).forEach(query -> {
-            if (query instanceof ConcreteMainQuery mainQuery) {
-                if (mainQuery.getSource() != null) {
+            switch (query) {
+                case ConcreteMainQuery mainQuery when mainQuery.getSource() != null ->
                     getAllFroms(mainQuery.getSource())
                         .map(From::getClazz)
                         .filter(clazz -> clazz != null && !clazz.eIsProxy())
                         .forEach(clazz -> queriesBySourceClass
                             .computeIfAbsent(clazz, k -> new HashSet<>())
                             .add(mainQuery));
+                case SubQuery subQuery -> {
+                    var sourceClass = inferSubQuerySourceType(subQuery, expressionHelper);
+                    if (sourceClass != null) {
+                        queriesBySourceClass.computeIfAbsent(sourceClass, k -> new HashSet<>()).add(subQuery);
+                    }
                 }
-            } else if (query instanceof SubQuery subQuery) {
-                var sourceClass = inferSubQuerySourceType(subQuery, expressionHelper);
-                if (sourceClass != null) {
-                    queriesBySourceClass.computeIfAbsent(sourceClass, k -> new HashSet<>()).add(subQuery);
+                case null, default -> {
+                    // abstract queries have no source class
                 }
             }
         });
@@ -344,20 +386,23 @@ public final class AstUtils {
      * always for subqueries).
      */
     public static boolean canSelectInstancesOf(Query query, EClass clazz, ExpressionHelper expressionHelper) {
-        if (query instanceof ConcreteMainQuery mainQuery) {
-            var source = mainQuery.getSource();
-            return source != null && getAllFroms(source).anyMatch(from -> {
-                var sourceClass = from.getClazz();
-                return sourceClass != null
-                    && !sourceClass.eIsProxy()
-                    && (clazz.isSuperTypeOf(sourceClass)
-                        || (from.isIncludeSubClasses() && sourceClass.isSuperTypeOf(clazz)));
-            });
-        } else if (query instanceof SubQuery subQuery) {
-            var sourceClass = inferSubQuerySourceType(subQuery, expressionHelper);
-            return sourceClass != null && (clazz.isSuperTypeOf(sourceClass) || sourceClass.isSuperTypeOf(clazz));
-        }
-        return false;
+        return switch (query) {
+            case ConcreteMainQuery mainQuery -> {
+                var source = mainQuery.getSource();
+                yield source != null && getAllFroms(source).anyMatch(from -> {
+                    var sourceClass = from.getClazz();
+                    return sourceClass != null
+                        && !sourceClass.eIsProxy()
+                        && (clazz.isSuperTypeOf(sourceClass)
+                            || (from.isIncludeSubClasses() && sourceClass.isSuperTypeOf(clazz)));
+                });
+            }
+            case SubQuery subQuery -> {
+                var sourceClass = inferSubQuerySourceType(subQuery, expressionHelper);
+                yield sourceClass != null && (clazz.isSuperTypeOf(sourceClass) || sourceClass.isSuperTypeOf(clazz));
+            }
+            case null, default -> false;
+        };
     }
 
     /**
@@ -385,15 +430,16 @@ public final class AstUtils {
      *     allowed without body, but handled elsewhere) or if the source class of a subquery cannot be inferred
      */
     public static @Nullable EClass getCopiedSourceClass(Query query, ExpressionHelper expressionHelper) {
-        if (query instanceof ConcreteMainQuery mainQuery) {
-            var source = mainQuery.getSource();
-            if (source != null && source.getJoins().isEmpty() && source.getFrom() != null) {
-                return source.getFrom().getClazz();
+        return switch (query) {
+            case ConcreteMainQuery mainQuery -> {
+                var source = mainQuery.getSource();
+                yield source != null && source.getJoins().isEmpty() && source.getFrom() != null
+                    ? source.getFrom().getClazz()
+                    : null;
             }
-        } else if (query instanceof SubQuery subQuery) {
-            return inferSubQuerySourceType(subQuery, expressionHelper);
-        }
-        return null;
+            case SubQuery subQuery -> inferSubQuerySourceType(subQuery, expressionHelper);
+            case null, default -> null;
+        };
     }
 
     /**
@@ -500,40 +546,38 @@ public final class AstUtils {
         var body = getBody(query);
         if (body == null) {
             return Stream.of(query);
-        } else if (body instanceof ConcreteBody concreteBody) {
-            var subQueries = concreteBody.getFeatures().stream()
-                .map(ConcreteFeature::getSubQuery)
-                .filter(Objects::nonNull)
-                .flatMap(AstUtils::getAllQueriesImpl);
-            return Stream.concat(Stream.of(query), subQueries);
-        } else if (body instanceof AbstractBody) {
-            // abstract features cannot have subqueries
-            return Stream.of(query);
-        } else {
-            return fail("A query body must be either an abstract or a concrete body");
         }
+
+        return switch (body) {
+            case ConcreteBody concreteBody -> {
+                var subQueries = concreteBody.getFeatures().stream()
+                    .map(ConcreteFeature::getSubQuery)
+                    .filter(Objects::nonNull)
+                    .flatMap(AstUtils::getAllQueriesImpl);
+                yield Stream.concat(Stream.of(query), subQueries);
+            }
+            // abstract features cannot have subqueries
+            case AbstractBody abstractBody -> Stream.of(query);
+            default -> fail("A query body must be either an abstract or a concrete body");
+        };
     }
 
     public static @Nullable Body getBody(Query query) {
-        if (query instanceof ConcreteMainQuery concreteMainQuery) {
-            return concreteMainQuery.getBody();
-        } else if (query instanceof AbstractMainQuery abstractMainQuery) {
-            return abstractMainQuery.getBody();
-        } else if (query instanceof SubQuery subQuery) {
-            return subQuery.getBody();
-        } else {
-            return fail("Query must be either a concrete main query, an abstract main query, or a subquery");
-        }
+        return switch (query) {
+            case ConcreteMainQuery concreteMainQuery -> concreteMainQuery.getBody();
+            case AbstractMainQuery abstractMainQuery -> abstractMainQuery.getBody();
+            case SubQuery subQuery -> subQuery.getBody();
+            case null, default ->
+                fail("Query must be either a concrete main query, an abstract main query, or a subquery");
+        };
     }
 
     public static List<Feature> getFeatures(Body body) {
-        if (body instanceof ConcreteBody concreteBody) {
-            return List.copyOf(concreteBody.getFeatures());
-        } else if (body instanceof AbstractBody abstractBody) {
-            return List.copyOf(abstractBody.getFeatures());
-        } else {
-            return fail("Body must be either a concrete query body or an abstract query body");
-        }
+        return switch (body) {
+            case ConcreteBody concreteBody -> List.copyOf(concreteBody.getFeatures());
+            case AbstractBody abstractBody -> List.copyOf(abstractBody.getFeatures());
+            case null, default -> fail("Body must be either a concrete query body or an abstract query body");
+        };
     }
 
 }

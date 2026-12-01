@@ -9,6 +9,7 @@ import tools.vitruv.neojoin.ast.ConcreteFeature;
 import tools.vitruv.neojoin.ast.ConcreteMainQuery;
 import tools.vitruv.neojoin.ast.MainQuery;
 import tools.vitruv.neojoin.ast.Query;
+import tools.vitruv.neojoin.ast.ViewTypeDefinition;
 import tools.vitruv.neojoin.jvmmodel.ExpressionHelper;
 import tools.vitruv.neojoin.utils.AstUtils;
 import tools.vitruv.neojoin.utils.FeatureInfo;
@@ -19,6 +20,8 @@ import tools.vitruv.neojoin.utils.FeatureType.AttributeType;
 import tools.vitruv.neojoin.utils.FeatureType.EcoreReferenceType;
 import tools.vitruv.neojoin.utils.FeatureType.QueryReferenceType;
 import tools.vitruv.neojoin.utils.FeatureType.ReferenceType;
+import tools.vitruv.neojoin.utils.FeatureType.ImplicitReferenceType;
+import tools.vitruv.neojoin.utils.ImplicitClassCache;
 import tools.vitruv.neojoin.utils.InheritedFeatures;
 
 import java.util.List;
@@ -44,6 +47,9 @@ public class InheritanceValidator extends ComposableValidator {
 
     @Inject
     private ExpressionHelper expressionHelper;
+
+    @Inject
+    private ImplicitClassCache implicitClassCache;
 
     // ---- super class list
 
@@ -248,7 +254,9 @@ public class InheritanceValidator extends ComposableValidator {
             var superClass = overriddenEntry.left();
             var overridden = overriddenEntry.right();
             var hasExplicitType = feature.node() != null && feature.node().getType() != null;
-            var message = getOverrideViolation(feature.name(), feature.type(), hasExplicitType, overridden.type());
+            var message = getOverrideViolation(
+                AstUtils.getViewType(query), feature.name(), feature.type(), hasExplicitType, overridden.type()
+            );
             if (message != null) {
                 if (feature.node() != null) {
                     error(
@@ -291,6 +299,7 @@ public class InheritanceValidator extends ComposableValidator {
 
             var hasExplicitType = concreteFeature.getType() != null;
             if (getOverrideViolation(
+                AstUtils.getViewType(query),
                 feature.name(),
                 feature.type(),
                 hasExplicitType,
@@ -396,7 +405,8 @@ public class InheritanceValidator extends ComposableValidator {
      *
      * @return error message or {@code null} if valid or unknown
      */
-    private static @Nullable String getOverrideViolation(
+    private @Nullable String getOverrideViolation(
+        ViewTypeDefinition viewType,
         String name,
         @Nullable FeatureType overriding,
         boolean hasExplicitType,
@@ -409,42 +419,69 @@ public class InheritanceValidator extends ComposableValidator {
             return null; // reported by FeatureValidator
         }
 
-        if (overriding instanceof AttributeType attribute) {
-            if (!(overridden instanceof AttributeType overriddenAttribute)) {
-                return "Attribute '%s' cannot override a reference".formatted(name);
-            }
-            if (!attribute.type().equals(overriddenAttribute.type())) {
-                return "Type of overriding feature '%s' must be equal to the type of the overridden feature"
-                    .formatted(name);
-            }
-        } else if (overriding instanceof ReferenceType reference) {
-            if (!(overridden instanceof ReferenceType overriddenReference)) {
-                return "Reference '%s' cannot override an attribute".formatted(name);
-            }
-            // references to Ecore classes have no target class, so they only match references to the same Ecore class
-            if (reference instanceof EcoreReferenceType && !(overriddenReference instanceof EcoreReferenceType)) {
-                return "Reference '%s' to an Ecore class cannot override a reference to a target class".formatted(name);
-            }
-            if (!(reference instanceof EcoreReferenceType) && overriddenReference instanceof EcoreReferenceType) {
-                return "Reference '%s' to a target class cannot override a reference to an Ecore class".formatted(name);
-            }
-            if (hasExplicitType && !reference.equals(overriddenReference)) {
-                return "Type of overriding feature '%s' must be equal to the type of the overridden feature"
-                    .formatted(name);
-            }
-            if (!isSameOrSubReferenceType(reference, overriddenReference)) {
-                return "Value of overriding feature '%s' cannot be assigned to the type of the overridden feature"
-                    .formatted(name);
-            }
+        return switch (overriding) {
+            case AttributeType attribute -> getAttributeOverrideViolation(name, attribute, overridden);
+            case ReferenceType reference -> getReferenceOverrideViolation(
+                viewType, name, reference, hasExplicitType, overridden
+            );
+        };
+    }
+
+    private @Nullable String getAttributeOverrideViolation(
+        String name,
+        AttributeType attribute,
+        FeatureType overridden
+    ) {
+        if (!(overridden instanceof AttributeType(var overriddenType))) {
+            return "Attribute '%s' cannot override a reference".formatted(name);
+        }
+        if (!attribute.type().equals(overriddenType)) {
+            return "Type of overriding feature '%s' must be equal to the type of the overridden feature"
+                .formatted(name);
         }
         return null;
     }
 
-    private static boolean isSameOrSubReferenceType(ReferenceType subType, ReferenceType superType) {
+    private @Nullable String getReferenceOverrideViolation(
+        ViewTypeDefinition viewType,
+        String name,
+        ReferenceType reference,
+        boolean hasExplicitType,
+        FeatureType overridden
+    ) {
+        if (!(overridden instanceof ReferenceType overriddenReference)) {
+            return "Reference '%s' cannot override an attribute".formatted(name);
+        }
+        // references to Ecore classes have no target class, so they only match references to the same Ecore class
+        if (reference instanceof EcoreReferenceType && !(overriddenReference instanceof EcoreReferenceType)) {
+            return "Reference '%s' to an Ecore class cannot override a reference to a target class".formatted(name);
+        }
+        if (!(reference instanceof EcoreReferenceType) && overriddenReference instanceof EcoreReferenceType) {
+            return "Reference '%s' to a target class cannot override a reference to an Ecore class".formatted(name);
+        }
+        if (hasExplicitType && !reference.equals(overriddenReference)) {
+            return "Type of overriding feature '%s' must be equal to the type of the overridden feature"
+                .formatted(name);
+        }
+        if (!isSameOrSubReferenceType(viewType, reference, overriddenReference)) {
+            return "Value of overriding feature '%s' cannot be assigned to the type of the overridden feature"
+                .formatted(name);
+        }
+        return null;
+    }
+
+    private boolean isSameOrSubReferenceType(
+        ViewTypeDefinition viewType,
+        ReferenceType subType,
+        ReferenceType superType
+    ) {
         return subType.equals(superType)
-            || (subType instanceof QueryReferenceType sub
-                && superType instanceof QueryReferenceType sup
-                && AstUtils.isSameOrSuperClassOf(sup.query(), sub.query()));
+            || (subType instanceof QueryReferenceType(var subQuery)
+                && superType instanceof QueryReferenceType(var superQuery)
+                && AstUtils.isSameOrSuperClassOf(superQuery, subQuery))
+            || (subType instanceof ImplicitReferenceType(var subClass)
+                && superType instanceof ImplicitReferenceType(var superClass)
+                && implicitClassCache.getFinder(viewType).isSameOrImplicitSubClass(subClass, superClass));
     }
 
 }

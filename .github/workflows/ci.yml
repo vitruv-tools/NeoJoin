@@ -27,6 +27,15 @@ jobs:
         check-latest: true
         cache: 'maven'
 
+    # The Xtext generator downloads a patched ANTLR generator into the working directory. The key follows the root POM,
+    # which sets the Xtext version, and the restore key falls back to the jar of an earlier key.
+    - name: Cache the ANTLR generator
+      uses: actions/cache@v6
+      with:
+        path: .antlr-generator*.jar
+        key: ${{ runner.os }}-antlr-generator-${{ hashFiles('pom.xml') }}
+        restore-keys: ${{ runner.os }}-antlr-generator-
+
     - name: Build projects
       run: >
         ./mvnw clean verify
@@ -66,8 +75,7 @@ jobs:
 
     # Checks all modules and reports the violations as errors, but Maven itself does not fail because of them
     # (a failing module would skip the modules that depend on it). The next step fails the job instead.
-    # Only the Checkstyle execution runs: the validate phase would also run the enforcer rules, which need the
-    # jars of the other modules.
+    # Only the Checkstyle execution runs: the validate phase would also run the enforcer rules, which resolve all dependencies.
     - name: Check code style
       run: >
         ./mvnw checkstyle:check@validate -P checkstyle
@@ -108,6 +116,15 @@ jobs:
         check-latest: true
         cache: 'maven'
 
+    # The Xtext generator downloads a patched ANTLR generator into the working directory. The key follows the root POM,
+    # which sets the Xtext version, and the restore key falls back to the jar of an earlier key.
+    - name: Cache the ANTLR generator
+      uses: actions/cache@v6
+      with:
+        path: .antlr-generator*.jar
+        key: ${{ runner.os }}-antlr-generator-${{ hashFiles('pom.xml') }}
+        restore-keys: ${{ runner.os }}-antlr-generator-
+
     - name: Build projects
       run: >
         ./mvnw clean verify
@@ -135,6 +152,15 @@ jobs:
         java-version: '21'
         check-latest: true
         cache: 'maven'
+
+    # The Xtext generator downloads a patched ANTLR generator into the working directory. The key follows the root POM,
+    # which sets the Xtext version, and the restore key falls back to the jar of an earlier key.
+    - name: Cache the ANTLR generator
+      uses: actions/cache@v6
+      with:
+        path: .antlr-generator*.jar
+        key: ${{ runner.os }}-antlr-generator-${{ hashFiles('pom.xml') }}
+        restore-keys: ${{ runner.os }}-antlr-generator-
 
     - name: Setup SonarQube cache
       uses: actions/cache@v6
@@ -180,6 +206,15 @@ jobs:
         server-password: CENTRAL_PASSWORD
         gpg-private-key: ${{ secrets.OSSRH_GPG_SECRET_KEY }}
         gpg-passphrase: MAVEN_GPG_PASSPHRASE
+
+    # The Xtext generator downloads a patched ANTLR generator into the working directory. The key follows the root POM,
+    # which sets the Xtext version, and the restore key falls back to the jar of an earlier key.
+    - name: Cache the ANTLR generator
+      uses: actions/cache@v6
+      with:
+        path: .antlr-generator*.jar
+        key: ${{ runner.os }}-antlr-generator-${{ hashFiles('pom.xml') }}
+        restore-keys: ${{ runner.os }}-antlr-generator-
 
     # Tests already ran in build-maven. The CLI module skips its deployment itself (maven.deploy.skip in its POM).
     - name: Deploy snapshot

@@ -79,7 +79,7 @@ public abstract class AbstractIntegrationTest implements HasPackageRegistry {
             try (var input = url.openStream()) {
                 resource.load(input, null);
             }
-            var pack = (EPackage) resource.getContents().get(0);
+            var pack = (EPackage) resource.getContents().getFirst();
             registry.put(pack.getNsURI(), pack);
             // references to other meta-models by namespace URI (`http://example.org/x#//Food`) resolve through this
             packageResourceSet.getPackageRegistry().put(pack.getNsURI(), pack);
@@ -102,7 +102,7 @@ public abstract class AbstractIntegrationTest implements HasPackageRegistry {
             CancelIndicator.NullImpl
         );
 
-        var root = resource.getContents().get(0);
+        var root = resource.getContents().getFirst();
         assertThat(root).isInstanceOf(ViewTypeDefinition.class);
 
         return new Pair<>((ViewTypeDefinition) root, issues);

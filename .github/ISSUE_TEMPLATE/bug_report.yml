@@ -36,5 +36,5 @@ body:
     id: logs
     attributes:
       label: Logs
-      description: 'Paste the relevant lines, for example a stack trace or error message.'
+      description: 'Paste the relevant lines, for example a stack trace or error message. For long logs, attach a file or link a gist.'
       render: text

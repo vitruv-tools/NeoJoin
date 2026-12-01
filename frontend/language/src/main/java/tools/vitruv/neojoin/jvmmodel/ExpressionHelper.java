@@ -228,7 +228,7 @@ public class ExpressionHelper implements ExpressionInterpreter {
         var typeAsList = type.getSuperType(listType);
         if (typeAsList != null) {
             check(typeAsList.getTypeArguments().size() == 1);
-            return typeAsList.getTypeArguments().get(0).getType();
+            return typeAsList.getTypeArguments().getFirst().getType();
         }
 
         return null;

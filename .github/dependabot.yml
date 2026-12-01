@@ -19,11 +19,11 @@ updates:
     prefix: "Maven"
     include: "scope"
   ignore:
-  - dependency-name: "org.eclipse.xtext:*" # new updates requires Java 21
+  - dependency-name: "org.antlr:antlr-runtime" # Xtext requires the ANTLR runtime [3.2.0,3.2.1) (see docs/development.md, Dependencies); its generated parsers use Token.EOF_TOKEN, which 3.5 removed
   groups:
-    ecore:
+    emf: # the EMF libraries have to move together: emf.ecore asks for the matching emf.common (requireUpperBoundDeps)
       patterns:
-      - "org.eclipse.emf:org.eclipse.emf.ecore*"
+      - "org.eclipse.emf:*"
     xtext:
       patterns:
       - "org.eclipse.xtext:*"
