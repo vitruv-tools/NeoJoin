@@ -82,7 +82,7 @@ public class Parser {
             return new Result.Failure(List.of());
         }
 
-        var aqr = new AQRBuilder((ViewTypeDefinition) resource.getContents().get(0), expressionHelper).build();
+        var aqr = new AQRBuilder((ViewTypeDefinition) resource.getContents().getFirst(), expressionHelper).build();
         return new Result.Success(aqr, issues);
     }
 }

@@ -73,10 +73,10 @@ public class ImplicitSuperClassValidator extends ComposableValidator {
         finder.getImplicitClasses().forEach((sourceClass, cause) -> {
             var candidates = finder.findCandidates(sourceClass);
             // an implicit candidate (no query) always matches: both have the features of the source classes
-            if (candidates.size() == 1 && candidates.get(0).right() != null) {
+            if (candidates.size() == 1 && candidates.getFirst().right() != null) {
                 checkImplicitClassMatchesSuperClass(
                     viewType,
-                    sourceClass, candidates.get(0).left(), candidates.get(0).right(), cause, featureInfoResolver
+                    sourceClass, candidates.getFirst().left(), candidates.getFirst().right(), cause, featureInfoResolver
                 );
             }
         });

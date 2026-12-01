@@ -419,12 +419,12 @@ public class InheritanceValidator extends ComposableValidator {
             return null; // reported by FeatureValidator
         }
 
-        if (overriding instanceof AttributeType attribute) {
-            return getAttributeOverrideViolation(name, attribute, overridden);
-        } else if (overriding instanceof ReferenceType reference) {
-            return getReferenceOverrideViolation(viewType, name, reference, hasExplicitType, overridden);
-        }
-        return null;
+        return switch (overriding) {
+            case AttributeType attribute -> getAttributeOverrideViolation(name, attribute, overridden);
+            case ReferenceType reference -> getReferenceOverrideViolation(
+                viewType, name, reference, hasExplicitType, overridden
+            );
+        };
     }
 
     private @Nullable String getAttributeOverrideViolation(
@@ -432,10 +432,10 @@ public class InheritanceValidator extends ComposableValidator {
         AttributeType attribute,
         FeatureType overridden
     ) {
-        if (!(overridden instanceof AttributeType overriddenAttribute)) {
+        if (!(overridden instanceof AttributeType(var overriddenType))) {
             return "Attribute '%s' cannot override a reference".formatted(name);
         }
-        if (!attribute.type().equals(overriddenAttribute.type())) {
+        if (!attribute.type().equals(overriddenType)) {
             return "Type of overriding feature '%s' must be equal to the type of the overridden feature"
                 .formatted(name);
         }
@@ -476,14 +476,12 @@ public class InheritanceValidator extends ComposableValidator {
         ReferenceType superType
     ) {
         return subType.equals(superType)
-            || (subType instanceof QueryReferenceType sub
-                && superType instanceof QueryReferenceType sup
-                && AstUtils.isSameOrSuperClassOf(sup.query(), sub.query()))
-            || (subType instanceof ImplicitReferenceType sub
-                && superType instanceof ImplicitReferenceType sup
-                && implicitClassCache.getFinder(viewType).isSameOrImplicitSubClass(
-                    sub.sourceClass(), sup.sourceClass()
-                ));
+            || (subType instanceof QueryReferenceType(var subQuery)
+                && superType instanceof QueryReferenceType(var superQuery)
+                && AstUtils.isSameOrSuperClassOf(superQuery, subQuery))
+            || (subType instanceof ImplicitReferenceType(var subClass)
+                && superType instanceof ImplicitReferenceType(var superClass)
+                && implicitClassCache.getFinder(viewType).isSameOrImplicitSubClass(subClass, superClass));
     }
 
 }

@@ -144,15 +144,13 @@ public class NeoJoinScopeProvider extends AbstractNeoJoinScopeProvider {
         var candidates = left.getEAllStructuralFeatures().stream()
             .filter(leftFeature -> {
                 var rightFeature = right.getEStructuralFeature(leftFeature.getName());
-                if (leftFeature instanceof EAttribute leftAttr) {
-                    return rightFeature instanceof EAttribute rightAttr
+                return switch (leftFeature) {
+                    case EAttribute leftAttr -> rightFeature instanceof EAttribute rightAttr
                         && leftAttr.getEAttributeType() == rightAttr.getEAttributeType();
-                } else if (leftFeature instanceof EReference leftRef) {
-                    return rightFeature instanceof EReference rightRef
+                    case EReference leftRef -> rightFeature instanceof EReference rightRef
                         && leftRef.getEReferenceType() == rightRef.getEReferenceType();
-                } else {
-                    return fail();
-                }
+                    default -> fail();
+                };
             })
             .map(feature -> EObjectDescription.create(feature.getName(), feature))
             .toList();
@@ -236,7 +234,7 @@ public class NeoJoinScopeProvider extends AbstractNeoJoinScopeProvider {
             .collect(Collectors.groupingBy(IEObjectDescription::getName, Collectors.toList()))
             .values().stream()
             .filter(collisions -> collisions.size() == 1)
-            .map(item -> item.get(0))
+            .map(item -> item.getFirst())
             .toList();
     }
 

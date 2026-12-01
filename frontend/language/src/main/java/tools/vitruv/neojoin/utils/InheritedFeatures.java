@@ -74,7 +74,7 @@ public class InheritedFeatures {
         if (superClasses.isEmpty()) {
             return false;
         }
-        var first = find(superClasses.get(0), name);
+        var first = find(superClasses.getFirst(), name);
         return superClasses.stream()
             .skip(1)
             .map(superClass -> find(superClass, name))
@@ -90,7 +90,7 @@ public class InheritedFeatures {
         var result = new LinkedHashMap<String, Pair<Query, FeatureInfo>>();
         superClassesByFeatureName().forEach((name, superClasses) -> {
             if (!hasConflictingProviders(name)) {
-                var superClass = superClasses.get(0);
+                var superClass = superClasses.getFirst();
                 result.put(name, new Pair<>(superClass, find(superClass, name)));
             }
         });
