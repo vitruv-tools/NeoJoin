@@ -14,12 +14,6 @@
   <name>Common Utilities</name>
   <description>Generic helpers (assertions, pairs, results, type casts, EMF utilities) shared by the NeoJoin modules.</description>
 
-  <properties>
-    <maven.compiler.release>17</maven.compiler.release>
-    <maven.compiler.source>17</maven.compiler.source>
-    <maven.compiler.target>17</maven.compiler.target>
-  </properties>
-
   <dependencies>
     <dependency>
       <groupId>com.google.guava</groupId>

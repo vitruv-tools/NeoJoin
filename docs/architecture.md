@@ -26,7 +26,7 @@ Details of the rows:
 
 * **`expression-parser`**: The reference operators (`ReferenceOperator`) are in the sub module `model`, the parser with `ManualPatternMatchingStrategy` in `parser`. The TGG backend uses the module, see [Other Backends](#other-backends). It stays in this repository because nothing in it is specific to triple graph grammars.
 
-`frontend/language` depends on `common`, `model` and `conformancevalidator`; `frontend/ide` on `frontend/language`; `frontend/cli` on `frontend/language` and `backend-emf`; `backend-emf` on `common` and `model` (and on `frontend/language` for its tests only). The Java level of each module is listed in [Development](development.md#modules-and-java-levels).
+`frontend/language` depends on `common`, `model` and `conformancevalidator`; `frontend/ide` on `frontend/language`; `frontend/cli` on `frontend/language` and `backend-emf`; `backend-emf` on `common` and `model` (and on `frontend/language` for its tests only).
 
 ## Language Frontend
 

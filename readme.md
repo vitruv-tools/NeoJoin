@@ -223,9 +223,9 @@ To run the CLI:
 
 To run the language server:
 
-* JDK 17+
+* JDK 21+
 * [Graphviz](https://plantuml.com/graphviz-dot) *(for the view type visualization)*
-* The PlantUML jar (`plantuml-<version>.jar` from the [PlantUML releases](https://github.com/plantuml/plantuml/releases)) *(for the view type visualization; PlantUML 1.2026.4 and later need Java 21, the language server is tested with 1.2026.2)*
+* The PlantUML jar (`plantuml-<version>.jar` from the [PlantUML releases](https://github.com/plantuml/plantuml/releases)) *(for the view type visualization; the language server is tested with 1.2026.2)*
 
 ### Command Line Interface
 
@@ -370,7 +370,7 @@ The code style is checked with [Checkstyle](https://checkstyle.org/) (`checkstyl
 ./mvnw verify -P checkstyle
 ```
 
-Use the first command to check only the style. It runs the execution `validate` directly instead of the Maven phase `validate`, because that phase would also run the enforcer rules of the module `frontend/ide`, which need the jars of the other modules. Add `-Dcheckstyle.severity=error` to print the violations as errors and fail the build at the first module with violations. The CI job `Checkstyle` checks all modules and fails while there are violations.
+Use the first command to check only the style. It runs the execution `validate` directly instead of the Maven phase `validate`, because that phase would also run the enforcer rules. Add `-Dcheckstyle.severity=error` to print the violations as errors and fail the build at the first module with violations. The CI job `Checkstyle` checks all modules and fails while there are violations.
 
 Commits that only change the formatting of the code are listed in `.git-blame-ignore-revs`, so that `git blame` skips them. GitHub applies the file automatically; locally, run `git config blame.ignoreRevsFile .git-blame-ignore-revs` once.
 

@@ -19,10 +19,7 @@ updates:
     prefix: "Maven"
     include: "scope"
   ignore:
-  - dependency-name: "org.eclipse.xtext:*" # new updates requires Java 21
-  - dependency-name: "org.antlr:antlr-runtime" # Xtext 2.42 requires the ANTLR runtime [3.2.0,3.2.1); its generated parsers use Token.EOF_TOKEN, which 3.5 removed
-  - dependency-name: "net.sourceforge.plantuml:plantuml" # from 1.2026.4 on, the jar contains Java 21 classes; the language server runs on Java 17 (bytecode rule of frontend/ide)
-    versions: [">=1.2026.4"]
+  - dependency-name: "org.antlr:antlr-runtime" # Xtext requires the ANTLR runtime [3.2.0,3.2.1) (checked for 2.44); its generated parsers use Token.EOF_TOKEN, which 3.5 removed
   groups:
     ecore:
       patterns:
