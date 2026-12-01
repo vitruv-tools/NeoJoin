@@ -236,7 +236,7 @@ public class NeoJoinScopeProvider extends AbstractNeoJoinScopeProvider {
             .collect(Collectors.groupingBy(IEObjectDescription::getName, Collectors.toList()))
             .values().stream()
             .filter(collisions -> collisions.size() == 1)
-            .map(item -> item.get(0))
+            .map(item -> item.getFirst())
             .toList();
     }
 

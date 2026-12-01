@@ -42,7 +42,10 @@ class InstanceModelCollectorTest {
         var result = new InstanceModelCollector(testFolder().toString(), registry).collect();
 
         assertThat(result.left()).isEmpty();
-        var holder = result.right().get(registry.getEPackage("http://vitruv.tools/eobjectref")).getContents().get(0);
+        var holder = result.right()
+            .get(registry.getEPackage("http://vitruv.tools/eobjectref"))
+            .getContents()
+            .getFirst();
         assertThat(holder.eGet(holder.eClass().getEStructuralFeature("target"))).isSameAs(EcorePackage.Literals.ECLASS);
     }
 

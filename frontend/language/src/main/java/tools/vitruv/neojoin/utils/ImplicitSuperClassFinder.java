@@ -70,12 +70,12 @@ public class ImplicitSuperClassFinder {
     public @Nullable EClass findImplicitSuperSourceClass(EClass sourceClass) {
         var targetClasses = findNearestTargetClasses(sourceClass);
         var candidates = toCandidates(targetClasses);
-        if (candidates.size() != 1 || candidates.get(0).right() != null) {
+        if (candidates.size() != 1 || candidates.getFirst().right() != null) {
             return null;
         }
 
         // the only candidate is implicit, so all target classes of the level are implicit classes of that name
-        return targetClasses.get(0).sourceClass();
+        return targetClasses.getFirst().sourceClass();
     }
 
     /**

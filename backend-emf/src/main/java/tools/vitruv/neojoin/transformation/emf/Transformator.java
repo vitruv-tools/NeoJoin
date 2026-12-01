@@ -248,12 +248,10 @@ public class Transformator {
                 continue; // generated features are populated elsewhere
             }
 
-            if (feature instanceof AQRFeature.Attribute attr) {
-                populateAttribute(attr, target, source, context);
-            } else if (feature instanceof AQRFeature.Reference ref) {
-                populateReference(ref, target, source, context);
-            } else if (feature instanceof AQRFeature.EcoreReference ref) {
-                populateEcoreReference(ref, target, source, context);
+            switch (feature) {
+                case AQRFeature.Attribute attr -> populateAttribute(attr, target, source, context);
+                case AQRFeature.Reference ref -> populateReference(ref, target, source, context);
+                case AQRFeature.EcoreReference ref -> populateEcoreReference(ref, target, source, context);
             }
         }
     }

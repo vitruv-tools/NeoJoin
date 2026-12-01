@@ -479,9 +479,9 @@ class InheritanceAQRTest extends AbstractKennelTest {
             }
             """);
 
-        assertThat(find(aqr, "B").features().get(0).options()).hasBounds(1, 1);
+        assertThat(find(aqr, "B").features().getFirst().options()).hasBounds(1, 1);
         // C.name must get the modifiers of A.name via B.name
-        assertThat(find(aqr, "C").features().get(0).options()).hasBounds(1, 1);
+        assertThat(find(aqr, "C").features().getFirst().options()).hasBounds(1, 1);
     }
 
     /**
@@ -499,7 +499,7 @@ class InheritanceAQRTest extends AbstractKennelTest {
             }
             """);
 
-        var kind = find(aqr, "Tabby").features().get(0).kind();
+        var kind = find(aqr, "Tabby").features().getFirst().kind();
         assertThat(kind).isInstanceOf(AQRFeature.Kind.Override.class);
         assertThat(kind.source()).isSameAs(lookup("kennel", "Cat", "lives"));
         assertThat(kind.expression()).isNotNull();

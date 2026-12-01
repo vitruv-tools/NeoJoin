@@ -456,24 +456,21 @@ public class AQRBuilder {
      * @return the target class that the reference points to
      */
     private AQRTargetClass getOrCreateReferencedTargetClass(FeatureType.ReferenceType resolvedType) {
-        if (resolvedType instanceof FeatureType.QueryReferenceType queryType) {
-            return getTargetForQuery(queryType.query());
-        } else if (resolvedType instanceof FeatureType.ImplicitReferenceType implicitType) {
-            return getOrCreateTargetClass(implicitType.sourceClass());
-        } else if (resolvedType instanceof FeatureType.EcoreReferenceType) {
-            return invariantFailed("A reference to an Ecore class has no target class");
-        } else if (resolvedType instanceof FeatureType.AmbiguousReferenceType ambiguousType) {
-            return invariantFailed(
+        return switch (resolvedType) {
+            case FeatureType.QueryReferenceType(var query) -> getTargetForQuery(query);
+            case FeatureType.ImplicitReferenceType(var sourceClass) -> getOrCreateTargetClass(sourceClass);
+            case FeatureType.EcoreReferenceType ignored -> invariantFailed(
+                "A reference to an Ecore class has no target class"
+            );
+            case FeatureType.AmbiguousReferenceType(var sourceClass, var candidates) -> invariantFailed(
                 "Ambiguous target class for source class '%s'. Possible candidates: %s".formatted(
-                    ambiguousType.sourceClass().getName(),
-                    ambiguousType.candidates().stream()
+                    sourceClass.getName(),
+                    candidates.stream()
                         .map(q -> AstUtils.getTargetName(q, expressionHelper))
                         .collect(Collectors.joining(", "))
                 )
             );
-        } else {
-            return fail();
-        }
+        };
     }
 
     /**
@@ -561,7 +558,7 @@ public class AQRBuilder {
                 candidates.stream().map(AQRTargetClass::name).collect(Collectors.joining(", "))
             )
         );
-        return Optional.of(candidates.get(0));
+        return Optional.of(candidates.getFirst());
     }
 
     /**
@@ -669,7 +666,7 @@ public class AQRBuilder {
      * @param overriddenFeatures the features with the same name in the direct super classes (at least one)
      */
     private static AQRFeature getOverriddenFeature(AQRTargetClass targetClazz, List<AQRFeature> overriddenFeatures) {
-        var first = overriddenFeatures.get(0);
+        var first = overriddenFeatures.getFirst();
         for (var other : overriddenFeatures) {
             invariant(
                 getDeclaration(first) == getDeclaration(other),
@@ -703,45 +700,45 @@ public class AQRBuilder {
      */
     private static AQRFeature createOverridingFeature(AQRFeature feature, AQRFeature overriddenFeature) {
         var kind = new AQRFeature.Kind.Override(overriddenFeature, feature.kind());
-        if (feature instanceof AQRFeature.Attribute attribute) {
-            if (!(overriddenFeature instanceof AQRFeature.Attribute overriddenAttribute)) {
-                return invariantFailed("Attribute must override attribute");
-            }
-            invariant(
-                overriddenAttribute.type().equals(attribute.type()),
-                "Type of overriding feature must be equal to type of overridden feature"
-            );
+        switch (feature) {
+            case AQRFeature.Attribute attribute -> {
+                if (!(overriddenFeature instanceof AQRFeature.Attribute overriddenAttribute)) {
+                    return invariantFailed("Attribute must override attribute");
+                }
+                invariant(
+                    overriddenAttribute.type().equals(attribute.type()),
+                    "Type of overriding feature must be equal to type of overridden feature"
+                );
 
-            return attribute.withFeatureKind(kind).withOptions(overriddenFeature.options());
-        } else if (feature instanceof AQRFeature.Reference reference) {
-            if (!(overriddenFeature instanceof AQRFeature.Reference overriddenReference)) {
-                return invariantFailed("Reference must override reference");
+                return attribute.withFeatureKind(kind).withOptions(overriddenFeature.options());
             }
-            // the value must be assignable to the overridden type, which also becomes the type of the overriding
-            // feature (a stricter type would break setting the reference through the super class)
-            invariant(
-                overriddenReference.type().equals(reference.type())
-                    || reference.type().allSuperClasses().contains(overriddenReference.type()),
-                "Value of overriding feature must be assignable to the type of the overridden feature"
-            );
+            case AQRFeature.Reference reference -> {
+                if (!(overriddenFeature instanceof AQRFeature.Reference overriddenReference)) {
+                    return invariantFailed("Reference must override reference");
+                }
+                // the value must be assignable to the overridden type, which also becomes the type of the overriding
+                // feature (a stricter type would break setting the reference through the super class)
+                invariant(
+                    overriddenReference.type().equals(reference.type())
+                        || reference.type().allSuperClasses().contains(overriddenReference.type()),
+                    "Value of overriding feature must be assignable to the type of the overridden feature"
+                );
 
-            return reference.withType(overriddenReference.type())
-                .withFeatureKind(kind)
-                .withOptions(overriddenFeature.options());
-        } else if (feature instanceof AQRFeature.EcoreReference reference) {
-            if (!(overriddenFeature instanceof AQRFeature.EcoreReference overriddenReference)) {
-                return invariantFailed("Reference to Ecore class must override reference to Ecore class");
+                return reference.withType(overriddenReference.type())
+                    .withFeatureKind(kind)
+                    .withOptions(overriddenFeature.options());
             }
-            invariant(
-                overriddenReference.type() == reference.type(),
-                "Type of overriding feature must be equal to type of overridden feature"
-            );
+            case AQRFeature.EcoreReference reference -> {
+                if (!(overriddenFeature instanceof AQRFeature.EcoreReference overriddenReference)) {
+                    return invariantFailed("Reference to Ecore class must override reference to Ecore class");
+                }
+                invariant(
+                    overriddenReference.type() == reference.type(),
+                    "Type of overriding feature must be equal to type of overridden feature"
+                );
 
-            return reference.withFeatureKind(kind).withOptions(overriddenFeature.options());
-        } else {
-            throw new IllegalStateException(
-                "AQRFeature is a sealed interface therefore this check should be exhaustive"
-            );
+                return reference.withFeatureKind(kind).withOptions(overriddenFeature.options());
+            }
         }
     }
 
@@ -782,7 +779,7 @@ public class AQRBuilder {
                 .collect(Collectors.joining(", "))
         );
 
-        return roots.isEmpty() ? null : roots.get(0);
+        return roots.isEmpty() ? null : roots.getFirst();
     }
 
     private static final AQRFeature.Options RootReferenceOptions = new AQRFeature.Options(

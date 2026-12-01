@@ -154,7 +154,7 @@ public final class EMFUtils {
         if (resource.getContents().isEmpty()) {
             throw new NoSuchElementException();
         }
-        return getAllEPackages((EPackage) resource.getContents().get(0));
+        return getAllEPackages((EPackage) resource.getContents().getFirst());
     }
 
     /**

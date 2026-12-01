@@ -103,7 +103,7 @@ class ParameterResolver {
             );
         }
 
-        var obj = resource.getContents().get(0);
+        var obj = resource.getContents().getFirst();
         if (!expectedType.isInstance(obj)) {
             throw new ParameterResolutionException(
                 "XMI file '%s' contains an instance of '%s', expected '%s'".formatted(

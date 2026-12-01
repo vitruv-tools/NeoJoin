@@ -120,16 +120,11 @@ public class MetaModelGenerator {
     }
 
     protected EStructuralFeature createFeature(AQRFeature feature) {
-        EStructuralFeature eFeature;
-        if (feature instanceof AQRFeature.Attribute attr) {
-            eFeature = createAttribute(attr);
-        } else if (feature instanceof AQRFeature.Reference ref) {
-            eFeature = createReference(ref);
-        } else if (feature instanceof AQRFeature.EcoreReference ref) {
-            eFeature = createEcoreReference(ref);
-        } else {
-            throw new IllegalStateException(); // sealed interface
-        }
+        EStructuralFeature eFeature = switch (feature) {
+            case AQRFeature.Attribute attr -> createAttribute(attr);
+            case AQRFeature.Reference ref -> createReference(ref);
+            case AQRFeature.EcoreReference ref -> createEcoreReference(ref);
+        };
         eFeature.setName(feature.name());
         setFeatureOptions(eFeature, feature.options());
         return eFeature;

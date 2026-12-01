@@ -77,7 +77,7 @@ public abstract class AbstractTransformationTest {
             var resource = packageResourceSet.createResource(URI.createURI(path));
             var input = Objects.requireNonNull(getClass().getResourceAsStream(path));
             resource.load(input, null);
-            var pack = (EPackage) resource.getContents().get(0);
+            var pack = (EPackage) resource.getContents().getFirst();
             registry.put(pack.getNsURI(), pack);
         }
         return registry;

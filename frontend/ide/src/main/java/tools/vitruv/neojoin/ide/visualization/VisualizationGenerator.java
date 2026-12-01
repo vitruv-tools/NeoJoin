@@ -183,13 +183,13 @@ public class VisualizationGenerator {
     public String generate() {
         check(out.isEmpty(), "Visualization already generated");
 
-        if (mode instanceof Mode.Full) {
-            showClasses(getAllSourceClasses(), false);
-            showClasses(getAllTargetClasses(), true);
-        } else if (mode instanceof Mode.Selected selected) {
-            showClasses(selected.selectedClasses.stream(), true);
-        } else if (mode instanceof Mode.Referenced) {
-            showClasses(getAllTargetClasses(), true);
+        switch (mode) {
+            case Mode.Full() -> {
+                showClasses(getAllSourceClasses(), false);
+                showClasses(getAllTargetClasses(), true);
+            }
+            case Mode.Selected(var selectedClasses) -> showClasses(selectedClasses.stream(), true);
+            case Mode.Referenced() -> showClasses(getAllTargetClasses(), true);
         }
 
         document.document(() -> {

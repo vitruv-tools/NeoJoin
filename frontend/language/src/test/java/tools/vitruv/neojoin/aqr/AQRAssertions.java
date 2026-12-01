@@ -31,7 +31,7 @@ public class AQRAssertions extends AbstractAssert<AQRAssertions, AQR> {
         Assertions.assertThat(results.size())
                 .as("Expected a target class with name %s, but found %d", name, results.size())
                 .isSameAs(1);
-        var target = results.get(0);
+        var target = results.getFirst();
         consumer.accept(target);
         seenTargetClasses.add(target);
         return this;
@@ -73,7 +73,7 @@ public class AQRAssertions extends AbstractAssert<AQRAssertions, AQR> {
             .toList();
         Assertions.assertThat(results.size())
             .as("Expected a parameter with alias %s, but found %d", alias, results.size()).isSameAs(1);
-        var parameter = results.get(0);
+        var parameter = results.getFirst();
         Assertions.assertThat(parameter.type().getName())
             .as("Expected the parameter to have type %s, but it was of type %s", type, parameter.type().getName())
             .isEqualTo(type);

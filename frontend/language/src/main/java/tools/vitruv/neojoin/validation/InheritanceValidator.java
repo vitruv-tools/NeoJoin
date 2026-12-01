@@ -419,12 +419,12 @@ public class InheritanceValidator extends ComposableValidator {
             return null; // reported by FeatureValidator
         }
 
-        if (overriding instanceof AttributeType attribute) {
-            return getAttributeOverrideViolation(name, attribute, overridden);
-        } else if (overriding instanceof ReferenceType reference) {
-            return getReferenceOverrideViolation(viewType, name, reference, hasExplicitType, overridden);
-        }
-        return null;
+        return switch (overriding) {
+            case AttributeType attribute -> getAttributeOverrideViolation(name, attribute, overridden);
+            case ReferenceType reference -> getReferenceOverrideViolation(
+                viewType, name, reference, hasExplicitType, overridden
+            );
+        };
     }
 
     private @Nullable String getAttributeOverrideViolation(

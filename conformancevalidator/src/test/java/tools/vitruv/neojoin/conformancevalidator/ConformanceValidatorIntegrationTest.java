@@ -163,7 +163,7 @@ class ConformanceValidatorIntegrationTest {
             resourceSet.getResourceFactoryRegistry().getExtensionToFactoryMap()
                 .put("ecore", new EcoreResourceFactoryImpl());
             var uri = URI.createFileURI(Path.of(url.toURI()).toString());
-            return (EPackage) resourceSet.getResource(uri, true).getContents().get(0);
+            return (EPackage) resourceSet.getResource(uri, true).getContents().getFirst();
         } catch (URISyntaxException e) {
             throw new IllegalStateException(e);
         }

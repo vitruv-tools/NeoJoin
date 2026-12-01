@@ -50,12 +50,13 @@ public class InstanceModelCollector extends AbstractModelCollector {
         var resourceSet = EMFUtils.createResourceSet(registry);
 
         for (var result : loadResources(resourceSet, state.issues)) {
-            if (result instanceof LoadResult.Loaded loaded) {
-                state.add(loaded);
-            } else if (result instanceof LoadResult.Failed failed) {
-                var namespace = readRootNamespace(failed.uri(), resourceSet);
-                var pack = namespace != null ? registry.getEPackage(namespace) : null;
-                state.add(failed, namespace, pack != null ? EMFUtils.getRootPackage(pack) : null);
+            switch (result) {
+                case LoadResult.Loaded loaded -> state.add(loaded);
+                case LoadResult.Failed failed -> {
+                    var namespace = readRootNamespace(failed.uri(), resourceSet);
+                    var pack = namespace != null ? registry.getEPackage(namespace) : null;
+                    state.add(failed, namespace, pack != null ? EMFUtils.getRootPackage(pack) : null);
+                }
             }
         }
 

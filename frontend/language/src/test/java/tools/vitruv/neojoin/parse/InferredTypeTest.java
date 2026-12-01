@@ -125,7 +125,7 @@ public class InferredTypeTest extends AbstractParseTest {
         assertThat(result).hasNoIssues();
         assertThat(result.left()).isNotNull();
 
-        var query = result.left().getQueries().get(0);
+        var query = result.left().getQueries().getFirst();
         var feature = getFeatureOrFail(query, fixture.featureName);
         var featureType = inferredTypeOrFail(expressionHelper, feature.getExpression());
         var featureClassifier = getClassifierOrFail(featureType);

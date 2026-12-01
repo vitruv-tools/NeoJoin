@@ -69,7 +69,7 @@ public class AQRTargetClassAssertions extends AbstractAssert<AQRTargetClassAsser
                 results.size()
             )
             .isSameAs(1);
-        var join = results.get(0);
+        var join = results.getFirst();
         Assertions.assertThat(join.type()).isSameAs(type);
         seenJoins.add(join);
         return this;
@@ -125,7 +125,7 @@ public class AQRTargetClassAssertions extends AbstractAssert<AQRTargetClassAsser
         Assertions.assertThat(results)
             .as("Expected a feature named '%s' in '%s', but found none", name, actual.name())
             .hasSize(1);
-        var feature = results.get(0);
+        var feature = results.getFirst();
         seenFeatures.add(feature);
         return feature;
     }
@@ -354,7 +354,7 @@ public class AQRTargetClassAssertions extends AbstractAssert<AQRTargetClassAsser
             .filter(join -> join.from().clazz() == source && Objects.equals(join.from().alias(), alias))
             .toList();
         Assertions.assertThat(results).hasSize(1);
-        Assertions.assertThat(results.get(0).from().includeSubClasses()).isEqualTo(expected);
+        Assertions.assertThat(results.getFirst().from().includeSubClasses()).isEqualTo(expected);
         return this;
     }
 
