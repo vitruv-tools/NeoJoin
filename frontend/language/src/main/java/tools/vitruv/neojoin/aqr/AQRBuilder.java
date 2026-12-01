@@ -205,33 +205,33 @@ public class AQRBuilder {
     }
 
     private void createTargetClass(Query query) {
-        if (query instanceof ConcreteMainQuery mainQuery) {
-            createTargetClass(
+        switch (query) {
+            case ConcreteMainQuery mainQuery -> createTargetClass(
                 AstUtils.getTargetName(mainQuery),
                 false,
                 mainQuery.getSource() != null ? AQRSourceBuilder.createSource(mainQuery.getSource()) : null,
                 mainQuery
             );
-        } else if (query instanceof AbstractMainQuery mainQuery) {
-            createTargetClass(
+            case AbstractMainQuery mainQuery -> createTargetClass(
                 AstUtils.getTargetName(mainQuery),
                 true,
                 null,
                 mainQuery
             );
-        } else if (query instanceof SubQuery subQuery) {
-            var sourceType = AstUtils.inferSubQuerySourceType(subQuery, expressionHelper);
-            invariant(sourceType != null);
-            // the type of a reference often is a super class of the referenced instances, so a subquery also selects
-            // the instances of the sub classes
-            createTargetClass(
-                AstUtils.getTargetName(subQuery, sourceType),
-                false,
-                AQRSourceBuilder.createSource(sourceType, true),
-                subQuery
-            );
-        } else {
-            fail();
+            case SubQuery subQuery -> {
+                var sourceType = AstUtils.inferSubQuerySourceType(subQuery, expressionHelper);
+                invariant(sourceType != null);
+
+                // the type of a reference often is a super class of the referenced instances, so a subquery also
+                // selects the instances of the sub classes
+                createTargetClass(
+                    AstUtils.getTargetName(subQuery, sourceType),
+                    false,
+                    AQRSourceBuilder.createSource(sourceType, true),
+                    subQuery
+                );
+            }
+            case null, default -> fail();
         }
     }
 
@@ -324,19 +324,21 @@ public class AQRBuilder {
     private AQRFeature copyFeature(EStructuralFeature feature) {
         var kind = new AQRFeature.Kind.Copy.Implicit(feature);
         var options = AQRFeatureOptionsBuilder.build(feature);
-        if (feature instanceof EAttribute attr) {
-            var type = attr.getEAttributeType();
-            encounteredDataTypes.add(type);
-            return new AQRFeature.Attribute(attr.getName(), type, kind, options);
-        } else if (feature instanceof EReference ref) {
-            if (isUnselectedEcoreClass(ref.getEReferenceType())) {
-                return new AQRFeature.EcoreReference(ref.getName(), ref.getEReferenceType(), kind, options);
+        return switch (feature) {
+            case EAttribute attr -> {
+                var type = attr.getEAttributeType();
+                encounteredDataTypes.add(type);
+                yield new AQRFeature.Attribute(attr.getName(), type, kind, options);
             }
-            var target = getOrCreateTargetClass(ref.getEReferenceType());
-            return new AQRFeature.Reference(ref.getName(), target, kind, options);
-        } else {
-            return fail();
-        }
+            case EReference ref -> {
+                if (isUnselectedEcoreClass(ref.getEReferenceType())) {
+                    yield new AQRFeature.EcoreReference(ref.getName(), ref.getEReferenceType(), kind, options);
+                }
+                var target = getOrCreateTargetClass(ref.getEReferenceType());
+                yield new AQRFeature.Reference(ref.getName(), target, kind, options);
+            }
+            default -> fail();
+        };
     }
 
     /**
@@ -349,21 +351,24 @@ public class AQRBuilder {
         TypeInfo inferredType = null;
         AQRFeature.Options options;
         SubQuery subQuery = null;
-        if (feature instanceof ConcreteFeature concreteFeature) {
-            inferredType = inferType(concreteFeature.getExpression());
-            options = AQRFeatureOptionsBuilder.build(feature, kind.source(), inferredType.isMany());
-            subQuery = concreteFeature.getSubQuery();
-        } else if (feature instanceof AbstractFeature) {
-            options = AQRFeatureOptionsBuilder.build(feature, null, AstUtils.isManyMultiplicityDefinition(feature));
-        } else {
-            return fail("Feature must be either a concrete or an abstract feature");
+        switch (feature) {
+            case ConcreteFeature concreteFeature -> {
+                inferredType = inferType(concreteFeature.getExpression());
+                options = AQRFeatureOptionsBuilder.build(feature, kind.source(), inferredType.isMany());
+                subQuery = concreteFeature.getSubQuery();
+            }
+            case AbstractFeature abstractFeature -> {
+                options = AQRFeatureOptionsBuilder.build(feature, null, AstUtils.isManyMultiplicityDefinition(feature));
+            }
+            case null, default -> {
+                return fail("Feature must be either a concrete or an abstract feature");
+            }
         }
 
         var featureType = typeResolver.resolve(feature);
         invariant(featureType != null, "Type of feature cannot be determined");
-        if (featureType instanceof FeatureType.AttributeType attributeType) {
+        if (featureType instanceof FeatureType.AttributeType(var type)) {
             invariant(subQuery == null);
-            var type = attributeType.type();
             if (feature.getType() != null || kind instanceof AQRFeature.Kind.Copy) {
                 invariant(
                     inferredType == null
@@ -394,8 +399,8 @@ public class AQRBuilder {
      * Determines the {@link AQRFeature.Kind kind} of the feature.
      */
     private AQRFeature.Kind getFeatureKind(Feature feature) {
-        if (feature instanceof ConcreteFeature concreteFeature) {
-            return switch (concreteFeature.getOp()) {
+        return switch (feature) {
+            case ConcreteFeature concreteFeature -> switch (concreteFeature.getOp()) {
                 case COPY -> {
                     try {
                         var type = expressionHelper.getFeatureOrNull(concreteFeature.getExpression());
@@ -410,11 +415,9 @@ public class AQRBuilder {
                 }
                 case CALCULATE -> new AQRFeature.Kind.Calculate(concreteFeature.getExpression());
             };
-        } else if (feature instanceof AbstractFeature) {
-            return new AQRFeature.Kind.Abstract();
-        } else {
-            return fail("Feature must be either a concrete or an abstract feature");
-        }
+            case AbstractFeature abstractFeature -> new AQRFeature.Kind.Abstract();
+            case null, default -> fail("Feature must be either a concrete or an abstract feature");
+        };
     }
 
     /**
@@ -425,15 +428,13 @@ public class AQRBuilder {
             return feature.getName();
         }
 
-        if (kind instanceof AQRFeature.Kind.Copy copy) {
-            return copy.source().getName();
-        } else if (kind instanceof AQRFeature.Kind.Calculate) {
-            return invariantFailed(
+        return switch (kind) {
+            case AQRFeature.Kind.Copy copy -> copy.source().getName();
+            case AQRFeature.Kind.Calculate calculate -> invariantFailed(
                 "Calculated feature must have a name: " + ((ConcreteFeature) feature).getExpression()
             );
-        } else {
-            return fail();
-        }
+            case null, default -> fail();
+        };
     }
 
     private static boolean isAssignable(EDataType to, EClassifier from) {
@@ -517,16 +518,14 @@ public class AQRBuilder {
             return false;
         }
 
-        if (a instanceof AQRFeature.Attribute attributeA && b instanceof AQRFeature.Attribute attributeB) {
-            return attributeA.type().equals(attributeB.type());
-        } else if (a instanceof AQRFeature.Reference referenceA && b instanceof AQRFeature.Reference referenceB) {
-            return referenceA.type() == referenceB.type();
-        } else if (a instanceof AQRFeature.EcoreReference referenceA
-            && b instanceof AQRFeature.EcoreReference referenceB) {
-            return referenceA.type() == referenceB.type();
-        } else {
-            return false;
-        }
+        return switch (a) {
+            case AQRFeature.Attribute attributeA ->
+                b instanceof AQRFeature.Attribute attributeB && attributeA.type().equals(attributeB.type());
+            case AQRFeature.Reference referenceA ->
+                b instanceof AQRFeature.Reference referenceB && referenceA.type() == referenceB.type();
+            case AQRFeature.EcoreReference referenceA ->
+                b instanceof AQRFeature.EcoreReference referenceB && referenceA.type() == referenceB.type();
+        };
     }
 
     /**

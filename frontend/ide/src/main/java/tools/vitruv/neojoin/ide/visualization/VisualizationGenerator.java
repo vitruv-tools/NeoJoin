@@ -211,16 +211,22 @@ public class VisualizationGenerator {
             // elements can jump around for example when reformatting the source file or adding spaces.
             .sorted(Comparator.comparing(EClassifier::getName))
             .forEach(classifier -> {
-                if (classifier instanceof EClass clazz) {
-                    // class might have already been generated as super class of another class
-                    if (target) {
-                        targetClazzIfNew(clazz);
-                    } else {
-                        clazzIfNew(clazz);
+                switch (classifier) {
+                    case EClass clazz -> {
+                        // class might have already been generated as super class of another class
+                        if (target) {
+                            targetClazzIfNew(clazz);
+                        } else {
+                            clazzIfNew(clazz);
+                        }
                     }
-                } else if (classifier instanceof EEnum eEnum) {
-                    // enum might have already been generated from a class attribute
-                    enumerationIfNew(eEnum);
+                    case EEnum eEnum -> {
+                        // enum might have already been generated from a class attribute
+                        enumerationIfNew(eEnum);
+                    }
+                    default -> {
+                        // other classifiers (data types) are not shown in this section
+                    }
                 }
             });
     }

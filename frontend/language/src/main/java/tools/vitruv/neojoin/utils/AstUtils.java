@@ -343,20 +343,24 @@ public final class AstUtils {
     ) {
         var queriesBySourceClass = new HashMap<EClass, Set<Query>>();
         getAllQueries(viewType).forEach(query -> {
-            if (query instanceof ConcreteMainQuery mainQuery) {
-                if (mainQuery.getSource() != null) {
-                    getAllFroms(mainQuery.getSource())
-                        .map(From::getClazz)
-                        .filter(clazz -> clazz != null && !clazz.eIsProxy())
-                        .forEach(clazz -> queriesBySourceClass
-                            .computeIfAbsent(clazz, k -> new HashSet<>())
-                            .add(mainQuery));
+            switch (query) {
+                case ConcreteMainQuery mainQuery -> {
+                    if (mainQuery.getSource() != null) {
+                        getAllFroms(mainQuery.getSource())
+                            .map(From::getClazz)
+                            .filter(clazz -> clazz != null && !clazz.eIsProxy())
+                            .forEach(clazz -> queriesBySourceClass
+                                .computeIfAbsent(clazz, k -> new HashSet<>())
+                                .add(mainQuery));
+                    }
                 }
-            } else if (query instanceof SubQuery subQuery) {
-                var sourceClass = inferSubQuerySourceType(subQuery, expressionHelper);
-                if (sourceClass != null) {
-                    queriesBySourceClass.computeIfAbsent(sourceClass, k -> new HashSet<>()).add(subQuery);
+                case SubQuery subQuery -> {
+                    var sourceClass = inferSubQuerySourceType(subQuery, expressionHelper);
+                    if (sourceClass != null) {
+                        queriesBySourceClass.computeIfAbsent(sourceClass, k -> new HashSet<>()).add(subQuery);
+                    }
                 }
+                case null, default -> {}
             }
         });
         return queriesBySourceClass;
@@ -383,20 +387,23 @@ public final class AstUtils {
      * always for subqueries).
      */
     public static boolean canSelectInstancesOf(Query query, EClass clazz, ExpressionHelper expressionHelper) {
-        if (query instanceof ConcreteMainQuery mainQuery) {
-            var source = mainQuery.getSource();
-            return source != null && getAllFroms(source).anyMatch(from -> {
-                var sourceClass = from.getClazz();
-                return sourceClass != null
-                    && !sourceClass.eIsProxy()
-                    && (clazz.isSuperTypeOf(sourceClass)
-                        || (from.isIncludeSubClasses() && sourceClass.isSuperTypeOf(clazz)));
-            });
-        } else if (query instanceof SubQuery subQuery) {
-            var sourceClass = inferSubQuerySourceType(subQuery, expressionHelper);
-            return sourceClass != null && (clazz.isSuperTypeOf(sourceClass) || sourceClass.isSuperTypeOf(clazz));
-        }
-        return false;
+        return switch (query) {
+            case ConcreteMainQuery mainQuery -> {
+                var source = mainQuery.getSource();
+                yield source != null && getAllFroms(source).anyMatch(from -> {
+                    var sourceClass = from.getClazz();
+                    return sourceClass != null
+                        && !sourceClass.eIsProxy()
+                        && (clazz.isSuperTypeOf(sourceClass)
+                            || (from.isIncludeSubClasses() && sourceClass.isSuperTypeOf(clazz)));
+                });
+            }
+            case SubQuery subQuery -> {
+                var sourceClass = inferSubQuerySourceType(subQuery, expressionHelper);
+                yield sourceClass != null && (clazz.isSuperTypeOf(sourceClass) || sourceClass.isSuperTypeOf(clazz));
+            }
+            case null, default -> false;
+        };
     }
 
     /**
@@ -424,15 +431,16 @@ public final class AstUtils {
      *     allowed without body, but handled elsewhere) or if the source class of a subquery cannot be inferred
      */
     public static @Nullable EClass getCopiedSourceClass(Query query, ExpressionHelper expressionHelper) {
-        if (query instanceof ConcreteMainQuery mainQuery) {
-            var source = mainQuery.getSource();
-            if (source != null && source.getJoins().isEmpty() && source.getFrom() != null) {
-                return source.getFrom().getClazz();
+        return switch (query) {
+            case ConcreteMainQuery mainQuery -> {
+                var source = mainQuery.getSource();
+                yield source != null && source.getJoins().isEmpty() && source.getFrom() != null
+                    ? source.getFrom().getClazz()
+                    : null;
             }
-        } else if (query instanceof SubQuery subQuery) {
-            return inferSubQuerySourceType(subQuery, expressionHelper);
-        }
-        return null;
+            case SubQuery subQuery -> inferSubQuerySourceType(subQuery, expressionHelper);
+            case null, default -> null;
+        };
     }
 
     /**
@@ -539,40 +547,38 @@ public final class AstUtils {
         var body = getBody(query);
         if (body == null) {
             return Stream.of(query);
-        } else if (body instanceof ConcreteBody concreteBody) {
-            var subQueries = concreteBody.getFeatures().stream()
-                .map(ConcreteFeature::getSubQuery)
-                .filter(Objects::nonNull)
-                .flatMap(AstUtils::getAllQueriesImpl);
-            return Stream.concat(Stream.of(query), subQueries);
-        } else if (body instanceof AbstractBody) {
-            // abstract features cannot have subqueries
-            return Stream.of(query);
-        } else {
-            return fail("A query body must be either an abstract or a concrete body");
         }
+
+        return switch (body) {
+            case ConcreteBody concreteBody -> {
+                var subQueries = concreteBody.getFeatures().stream()
+                    .map(ConcreteFeature::getSubQuery)
+                    .filter(Objects::nonNull)
+                    .flatMap(AstUtils::getAllQueriesImpl);
+                yield Stream.concat(Stream.of(query), subQueries);
+            }
+            // abstract features cannot have subqueries
+            case AbstractBody abstractBody -> Stream.of(query);
+            default -> fail("A query body must be either an abstract or a concrete body");
+        };
     }
 
     public static @Nullable Body getBody(Query query) {
-        if (query instanceof ConcreteMainQuery concreteMainQuery) {
-            return concreteMainQuery.getBody();
-        } else if (query instanceof AbstractMainQuery abstractMainQuery) {
-            return abstractMainQuery.getBody();
-        } else if (query instanceof SubQuery subQuery) {
-            return subQuery.getBody();
-        } else {
-            return fail("Query must be either a concrete main query, an abstract main query, or a subquery");
-        }
+        return switch (query) {
+            case ConcreteMainQuery concreteMainQuery -> concreteMainQuery.getBody();
+            case AbstractMainQuery abstractMainQuery -> abstractMainQuery.getBody();
+            case SubQuery subQuery -> subQuery.getBody();
+            case null, default ->
+                fail("Query must be either a concrete main query, an abstract main query, or a subquery");
+        };
     }
 
     public static List<Feature> getFeatures(Body body) {
-        if (body instanceof ConcreteBody concreteBody) {
-            return List.copyOf(concreteBody.getFeatures());
-        } else if (body instanceof AbstractBody abstractBody) {
-            return List.copyOf(abstractBody.getFeatures());
-        } else {
-            return fail("Body must be either a concrete query body or an abstract query body");
-        }
+        return switch (body) {
+            case ConcreteBody concreteBody -> List.copyOf(concreteBody.getFeatures());
+            case AbstractBody abstractBody -> List.copyOf(abstractBody.getFeatures());
+            case null, default -> fail("Body must be either a concrete query body or an abstract query body");
+        };
     }
 
 }

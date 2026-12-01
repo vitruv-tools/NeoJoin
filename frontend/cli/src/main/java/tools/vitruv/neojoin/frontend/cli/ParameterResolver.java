@@ -41,20 +41,14 @@ class ParameterResolver {
                 );
             } else {
                 var rawValue = inputParams.get(param.alias());
-                Object typedValue;
-                if (param.type() instanceof EDataType dt) {
-                    typedValue = getTypedParameter(rawValue, dt);
-                } else if (param.type() instanceof EClass ec) {
-                    if (param.isList()) {
-                        typedValue = loadEClassListParameter(rawValue, ec, registry);
-                    } else {
-                        typedValue = loadEClassParameter(rawValue, ec, registry);
-                    }
-                } else {
-                    throw new ParameterResolutionException(
+                Object typedValue = switch (param.type()) {
+                    case EDataType dt -> getTypedParameter(rawValue, dt);
+                    case EClass ec when param.isList() -> loadEClassListParameter(rawValue, ec, registry);
+                    case EClass ec -> loadEClassParameter(rawValue, ec, registry);
+                    case null, default -> throw new ParameterResolutionException(
                         "Unsupported parameter type '%s'".formatted(param.type().getName())
                     );
-                }
+                };
                 result.put(param.alias(), typedValue);
             }
         }

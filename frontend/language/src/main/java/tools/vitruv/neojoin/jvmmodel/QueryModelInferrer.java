@@ -267,14 +267,14 @@ public class QueryModelInferrer {
 
     private JvmTypeReference paramBaseTypeRef(Parameter param) {
         var classifier = param.getType().getElementType();
-        if (classifier instanceof EDataType dt) {
-            var cls = dt.getInstanceClass();
-            return (cls != null) ? typeReferences.typeRef(cls) : typeReferences.typeRef("invalid");
-        } else if (classifier instanceof EClass ec) {
-            return typeRef(sourceTypes.getClass(ec));
-        } else {
-            return typeReferences.typeRef("invalid");
-        }
+        return switch (classifier) {
+            case EDataType dt -> {
+                var cls = dt.getInstanceClass();
+                yield (cls != null) ? typeReferences.typeRef(cls) : typeReferences.typeRef("invalid");
+            }
+            case EClass ec -> typeRef(sourceTypes.getClass(ec));
+            case null, default -> typeReferences.typeRef("invalid");
+        };
     }
 
     /**

@@ -162,10 +162,10 @@ public class MetaModelGenerator {
         feature.setUnsettable(options.isUnsettable());
         feature.setDerived(options.isDerived());
 
-        if (feature instanceof EAttribute attribute) {
-            attribute.setID(options.isID());
-        } else if (feature instanceof EReference reference) {
-            reference.setContainment(options.isContainment());
+        switch (feature) {
+            case EAttribute attribute -> attribute.setID(options.isID());
+            case EReference reference -> reference.setContainment(options.isContainment());
+            default -> {}
         }
     }
 

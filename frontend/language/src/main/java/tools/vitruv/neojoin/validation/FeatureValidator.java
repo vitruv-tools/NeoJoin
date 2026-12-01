@@ -151,14 +151,12 @@ public class FeatureValidator extends ComposableValidator {
             );
         }
 
-        if (feature.getType() instanceof Query query) {
-            checkQueryType(feature, query, inferredClassifier);
-        } else if (feature.getType() instanceof EEnum eEnum) {
-            checkEnumType(feature, eEnum, inferredClassifier);
-        } else if (feature.getType() instanceof EDataType eDataType) {
-            checkEDataType(feature, eDataType, inferredClassifier);
-        } else if (feature.getType() instanceof EClass implicitClass) {
-            checkImplicitClassType(feature, implicitClass, inferredClassifier);
+        switch (feature.getType()) {
+            case Query query -> checkQueryType(feature, query, inferredClassifier);
+            case EEnum eEnum -> checkEnumType(feature, eEnum, inferredClassifier);
+            case EDataType eDataType -> checkEDataType(feature, eDataType, inferredClassifier);
+            case EClass implicitClass -> checkImplicitClassType(feature, implicitClass, inferredClassifier);
+            case null, default -> {}
         }
     }
 
@@ -403,18 +401,19 @@ public class FeatureValidator extends ComposableValidator {
         HashSet<EClass> alreadyChecked
     ) {
         var type = typeResolver.resolve(feature);
-        if (type instanceof ImplicitReferenceType implicitType) { // implicit copy of target class
-            checkCopiedClass(
-                implicitType.sourceClass(),
-                typeResolver,
-                (Query) feature.eContainer().eContainer(),
-                alreadyChecked
-            );
-        } else if (type instanceof AmbiguousReferenceType ambiguousType) {
-            error(
+        switch (type) {
+            case ImplicitReferenceType(var sourceClass) -> { // implicit copy of target class
+                checkCopiedClass(
+                    sourceClass,
+                    typeResolver,
+                    (Query) feature.eContainer().eContainer(),
+                    alreadyChecked
+                );
+            }
+            case AmbiguousReferenceType(var sourceClass, var candidates) -> error(
                 "Ambiguous target class for source class %s. Possible candidates: %s".formatted(
-                    formatClassifier(AstUtils.getViewType(feature), ambiguousType.sourceClass()).quoted(),
-                    ambiguousType.candidates().stream()
+                    formatClassifier(AstUtils.getViewType(feature), sourceClass).quoted(),
+                    candidates.stream()
                         .map(q -> AstUtils.getTargetName(q, expressionHelper))
                         .sorted()
                         .collect(Collectors.joining(", "))
@@ -422,28 +421,30 @@ public class FeatureValidator extends ComposableValidator {
                 feature,
                 AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
             );
-        } else if (type instanceof QueryReferenceType queryType) {
-            if (queryType.query() instanceof ConcreteMainQuery mainQuery && mainQuery.getSource() != null) {
-                if (!mainQuery.getSource().getJoins().isEmpty()) {
-                    warning(
-                        ("Inferred type '%s' is a query with join which might be unintended "
-                            + "and can lead to errors during transformation. "
-                            + "Use explicit type to clarify the intended type.").formatted(
-                            AstUtils.getTargetName(mainQuery)),
-                        feature,
-                        AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
-                    );
-                } else if (!mainQuery.getSource().getGroupingExpressions().isEmpty()) {
-                    warning(
-                        ("Inferred type '%s' is a query with group by which might be unintended "
-                            + "and can lead to errors during transformation. "
-                            + "Use explicit type to clarify the intended type.").formatted(
-                            AstUtils.getTargetName(mainQuery)),
-                        feature,
-                        AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
-                    );
+            case QueryReferenceType(var query) -> {
+                if (query instanceof ConcreteMainQuery mainQuery && mainQuery.getSource() != null) {
+                    if (!mainQuery.getSource().getJoins().isEmpty()) {
+                        warning(
+                            ("Inferred type '%s' is a query with join which might be unintended "
+                                + "and can lead to errors during transformation. "
+                                + "Use explicit type to clarify the intended type.").formatted(
+                                AstUtils.getTargetName(mainQuery)),
+                            feature,
+                            AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
+                        );
+                    } else if (!mainQuery.getSource().getGroupingExpressions().isEmpty()) {
+                        warning(
+                            ("Inferred type '%s' is a query with group by which might be unintended "
+                                + "and can lead to errors during transformation. "
+                                + "Use explicit type to clarify the intended type.").formatted(
+                                AstUtils.getTargetName(mainQuery)),
+                            feature,
+                            AstPackage.Literals.CONCRETE_FEATURE__EXPRESSION
+                        );
+                    }
                 }
             }
+            case null, default -> {}
         }
     }
 
@@ -461,10 +462,11 @@ public class FeatureValidator extends ComposableValidator {
         var viewType = AstUtils.getViewType(cause);
         for (var reference : clazz.getEAllReferences()) {
             var type = typeResolver.resolveSourceClass(reference.getEReferenceType());
-            if (type instanceof ImplicitReferenceType) { // -> implicit copy of target class
-                checkCopiedClass(reference.getEReferenceType(), typeResolver, cause, alreadyChecked);
-            } else if (type instanceof AmbiguousReferenceType ambiguousType) {
-                error(
+            switch (type) {
+                case ImplicitReferenceType implicitType -> { // -> implicit copy of target class
+                    checkCopiedClass(reference.getEReferenceType(), typeResolver, cause, alreadyChecked);
+                }
+                case AmbiguousReferenceType ambiguousType -> error(
                     ("Ambiguous target class for source class %s while copying reference %s. "
                         + "Possible candidates: %s").formatted(
                         formatClassifier(viewType, reference.getEReferenceType()).quoted(),
@@ -477,38 +479,40 @@ public class FeatureValidator extends ComposableValidator {
                     cause,
                     null
                 );
-            } else if (type instanceof QueryReferenceType queryType) {
-                if (queryType.query() instanceof ConcreteMainQuery mainQuery && mainQuery.getSource() != null) {
-                    if (!mainQuery.getSource().getJoins().isEmpty()) {
-                        var inferredFrom = mainQuery.getSource().getFrom().getClazz();
-                        warning(
-                            ("Inferred target class '%s' for source class %s while copying reference %s is "
-                                + "a query with join which might be unintended "
-                                + "and can lead to errors during transformation. "
-                                + "Use explicit type to clarify the intended type.").formatted(
-                                AstUtils.getTargetName(mainQuery),
-                                formatClassifier(viewType, inferredFrom).quoted(),
-                                formatClassifier(viewType, clazz).quotedWithMember(reference.getName())
-                            ),
-                            cause,
-                            null
-                        );
-                    } else if (!mainQuery.getSource().getGroupingExpressions().isEmpty()) {
-                        var inferredFrom = mainQuery.getSource().getFrom().getClazz();
-                        warning(
-                            ("Inferred target class '%s' for source class %s while copying reference %s is "
-                                + "a query with group by which might be unintended "
-                                + "and can lead to errors during transformation. "
-                                + "Use explicit type to clarify the intended type.").formatted(
-                                AstUtils.getTargetName(mainQuery),
-                                formatClassifier(viewType, inferredFrom).quoted(),
-                                formatClassifier(viewType, clazz).quotedWithMember(reference.getName())
-                            ),
-                            cause,
-                            null
-                        );
+                case QueryReferenceType(var query) -> {
+                    if (query instanceof ConcreteMainQuery mainQuery && mainQuery.getSource() != null) {
+                        if (!mainQuery.getSource().getJoins().isEmpty()) {
+                            var inferredFrom = mainQuery.getSource().getFrom().getClazz();
+                            warning(
+                                ("Inferred target class '%s' for source class %s while copying reference %s is "
+                                    + "a query with join which might be unintended "
+                                    + "and can lead to errors during transformation. "
+                                    + "Use explicit type to clarify the intended type.").formatted(
+                                    AstUtils.getTargetName(mainQuery),
+                                    formatClassifier(viewType, inferredFrom).quoted(),
+                                    formatClassifier(viewType, clazz).quotedWithMember(reference.getName())
+                                ),
+                                cause,
+                                null
+                            );
+                        } else if (!mainQuery.getSource().getGroupingExpressions().isEmpty()) {
+                            var inferredFrom = mainQuery.getSource().getFrom().getClazz();
+                            warning(
+                                ("Inferred target class '%s' for source class %s while copying reference %s is "
+                                    + "a query with group by which might be unintended "
+                                    + "and can lead to errors during transformation. "
+                                    + "Use explicit type to clarify the intended type.").formatted(
+                                    AstUtils.getTargetName(mainQuery),
+                                    formatClassifier(viewType, inferredFrom).quoted(),
+                                    formatClassifier(viewType, clazz).quotedWithMember(reference.getName())
+                                ),
+                                cause,
+                                null
+                            );
+                        }
                     }
                 }
+                default -> {}
             }
         }
     }

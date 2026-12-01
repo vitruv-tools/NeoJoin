@@ -165,13 +165,12 @@ public class AQRTargetClassAssertions extends AbstractAssert<AQRTargetClassAsser
     }
 
     private static String getFeatureTypeName(AQRFeature feature) {
-        if (feature instanceof AQRFeature.Attribute) {
-            return "attribute";
-        } else if (feature instanceof AQRFeature.Reference || feature instanceof AQRFeature.EcoreReference) {
-            return "reference";
-        } else {
-            return fail();
-        }
+        return switch (feature) {
+            case AQRFeature.Attribute attribute -> "attribute";
+            case AQRFeature.Reference reference -> "reference";
+            case AQRFeature.EcoreReference ecoreReference -> "reference";
+            case null, default -> fail();
+        };
     }
 
     private void failBecauseOf(AQRFeature.Kind kind, String expected, AQRFeature feature) {
@@ -182,14 +181,11 @@ public class AQRTargetClassAssertions extends AbstractAssert<AQRTargetClassAsser
             actual.name(),
             expected
         );
-        if (kind instanceof AQRFeature.Kind.Copy copy) {
-            failWithMessage(message + "copied from '%s'", copy.source());
-        } else if (kind instanceof AQRFeature.Kind.Calculate) {
-            failWithMessage(message + "calculated");
-        } else if (kind instanceof AQRFeature.Kind.Generate) {
-            failWithMessage(message + "generated");
-        } else {
-            fail();
+        switch (kind) {
+            case AQRFeature.Kind.Copy copy -> failWithMessage(message + "copied from '%s'", copy.source());
+            case AQRFeature.Kind.Calculate calculate -> failWithMessage(message + "calculated");
+            case AQRFeature.Kind.Generate generate -> failWithMessage(message + "generated");
+            case null, default -> fail();
         }
     }
 

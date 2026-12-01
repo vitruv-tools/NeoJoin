@@ -50,8 +50,8 @@ public class ImplicitClassCollector {
                 // eIsSet does not resolve the type: resolving it would cause cyclic linking, because
                 // NeoJoinScopeProvider uses this collector to compute the scope of the feature type
                 if (!feature.eIsSet(AstPackage.Literals.FEATURE__TYPE) && feature.getSubQuery() == null
-                    && typeResolver.resolve(feature) instanceof ImplicitReferenceType type) {
-                    addImplicitClass(type.sourceClass(), feature, implicitClasses);
+                    && typeResolver.resolve(feature) instanceof ImplicitReferenceType(var sourceClass)) {
+                    addImplicitClass(sourceClass, feature, implicitClasses);
                 }
             }
         }
