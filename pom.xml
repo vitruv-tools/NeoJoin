@@ -81,6 +81,7 @@
         <artifactId>plantuml</artifactId>
         <version>1.2026.2</version>
       </dependency>
+      <!-- the runtime that Xtext requires, see docs/development.md (Dependencies) -->
       <dependency>
         <groupId>org.antlr</groupId>
         <artifactId>antlr-runtime</artifactId>
@@ -106,7 +107,7 @@
         <artifactId>org.eclipse.emf.ecore.xmi</artifactId>
         <version>2.41.0</version>
       </dependency>
-      <!-- the version that Xtext asks for (EMF Ecore asks for 3.23.100); without this entry Maven picks the version that
+      <!-- the version that Xtext asks for (EMF Ecore asks for a lower one); without this entry Maven picks the version that
            is nearest in the dependency tree, which requireUpperBoundDeps rejects. Revisit when EMF or Xtext change:
            requireUpperBoundDeps reports a version that is too low. -->
       <dependency>
@@ -159,6 +160,7 @@
         <artifactId>org.eclipse.xtext.xbase.lib</artifactId>
         <version>2.44.0</version>
       </dependency>
+      <!-- compile scope in the modules that use it: provided would give dependent projects compiler warnings -->
       <dependency>
         <groupId>org.jetbrains</groupId>
         <artifactId>annotations</artifactId>

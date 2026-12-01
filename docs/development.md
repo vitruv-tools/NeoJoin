@@ -1,10 +1,10 @@
 # Development
 
-This page is for contributors: how to build the project, the constraints of its modules, code conventions, error handling, CI, dependencies, and how issues and pull requests are handled. [Architecture](architecture.md) describes the components and [Testing](testing.md) the tests.
+This page is for contributors: how to build the project, code conventions, error handling, CI, dependencies, and how issues and pull requests are handled. [Architecture](architecture.md) describes the components and [Testing](testing.md) the tests.
 
 ## Build
 
-The project is a Maven multi-module build with the Maven wrapper `./mvnw` and the parent POM `tools.vitruv:parent` 4.0.2. Building needs JDK 21 or later (CI uses Temurin 21). All commands run from the repository root:
+The project is a Maven multi-module build with the Maven wrapper `./mvnw` and the parent POM `tools.vitruv:parent`. Building needs JDK 21 or later (CI uses Temurin 21). All commands run from the repository root:
 
 ```sh
 ./mvnw clean compile                      # regenerate the Xtext code (MWE2) and compile; needed after a fresh clone or a grammar change
@@ -37,9 +37,7 @@ Xtext generates code into `frontend/language/target/generated-sources/xtext-*` a
 
 ## Java Level
 
-All modules compile with `--release 21`, which the root `pom.xml` sets once (`maven.compiler.release`); no module overrides it. Both shaded jars, the CLI and the language server, need Java 21. Preview features of Java 21 (string templates, unnamed patterns and variables, unnamed classes) are not used: they need `--enable-preview`.
-
-* The root `pom.xml` is the single place for dependency versions (`dependencyManagement`). Modules declare dependencies without versions; dependencies between modules use `${project.groupId}` and `${project.version}`.
+All modules compile with `--release 21` (`maven.compiler.release` in the root `pom.xml`); no module overrides it. The CLI and the language server jar need Java 21. Preview features of Java 21 (string templates, unnamed patterns and variables, unnamed classes) are not used: they need `--enable-preview`.
 
 ### Package Names and Xtext Stubs
 
@@ -53,7 +51,7 @@ Do not move the Xtext stubs: `NeoJoinRuntimeModule` and `NeoJoinStandaloneSetup`
 
 * **Formatting** (`.editorconfig`): 4 spaces indentation (2 for YAML and `pom.xml`), UTF-8, a final newline, no trailing whitespace. Multi-line argument lists and record components go one per line with the closing parenthesis on its own line.
 * **Null-safety:** every package of the modules `common`, `model`, `conformancevalidator`, `frontend/*` and `backend-emf` has a `package-info.java` with `@NullMarked`, except `tools.vitruv.neojoin.ide.generation`. The packages of `expression-parser` have none. Add one for each new package. Mark nullable things with `org.jspecify.annotations.@Nullable`. `@NullUnmarked` is only used where frameworks inject fields (picocli in the `Main` classes).
-* **Modern Java:** records for data (all AQR types except `AQRTargetClass`, which needs identity), `sealed interface` with records for sum types (`Parser.Result`, `common.Result`, `AQRFeature`), `var` for locals, text blocks, `"...".formatted(...)`, streams, switch expressions and `instanceof` patterns. Which features are allowed depends on the Java level of the module.
+* **Modern Java:** records for data (all AQR types except `AQRTargetClass`, which needs identity), `sealed interface` with records for sum types (`Parser.Result`, `common.Result`, `AQRFeature`), pattern matching for `instanceof` and for `switch` (over a sealed type without `default`, so that the compiler rejects a missing case), `var` for locals, text blocks, `"...".formatted(...)`, streams, switch expressions and sequenced collections (`getFirst()` instead of `get(0)`).
 * **Preconditions:** use the static helpers in `tools.vitruv.neojoin.common.Assertions`. `require(...)` throws `IllegalArgumentException` for bad arguments, `check(...)` and `fail(...)` throw `AssertionError` for internal invariants. They are annotated with `@Contract`, so null analysis understands them. `AQRBuilder` uses `invariant(...)` and `invariantFailed(...)` of `AQRInvariantViolatedException` for the same purpose.
 * **Javadoc** on public classes and non-trivial methods, with `@param`, `@return`, `@see` and `@implNote`. Inline comments are short lowercase phrases (`// load file + parse`).
 * **Xtext idioms:** dependency injection with Guice `@Inject`, bindings in `NeoJoinRuntimeModule` and `NeoJoinIdeModule`. Custom validation goes into a `ComposableValidator` subclass that is registered in `@ComposedChecks` of `NeoJoinValidator`, with `@Check` methods that call `error(message, object, AstPackage.Literals.X__Y)`. Shared syntax tree helpers live in `utils/AstUtils`. A validation rule that reports the issue of a query without name marks the whole query, because Xtext falls back to the node of the object when the feature has no text, so new rules need no condition for that case (`NeoJoinValidator.duplicatedTargetClassName` still has one).
@@ -107,15 +105,18 @@ The job `deploy-snapshot` runs `./mvnw clean deploy -P snapshot -DskipTests` on 
 
 ## Dependencies
 
-* **Xtext 2.44.** The root POM manages the Xtext libraries, and the parent POM pins the plugins that run the generator (`exec-maven-plugin`, `xtext-maven-plugin` and `xtend-maven-plugin`) to the same version. Raise the parent POM and the libraries together: with different versions the generated code and the runtime libraries do not match (parent POM 4.0.0 pinned the tooling to 2.43.0, so 4.0.2 is the first one that matches Xtext 2.44). Xtext 2.43 and later need Java 21. `workflow/generate.mwe2` sets `junitVersion = "6"`, because Xtext no longer supports JUnit 5 since 2.43 (the generator accepts only 4 and 6). NeoJoin-TGG-Backend and NeoJoin-for-Vitruvius follow this Xtext version.
-* **ANTLR 3.2.** `antlr-runtime` is managed at 3.2: Xtext requires `org.antlr.runtime` in `[3.2.0,3.2.1)` (manifest of `org.eclipse.xtext`, the same in 2.42 and 2.44), and the parsers it generates use `Token.EOF_TOKEN`, which ANTLR 3.5 removed. With 3.5.3 the tests of `frontend/language` fail with `NoSuchFieldError: ... Token EOF_TOKEN`. Dependabot ignores its updates. Trigger to revisit: an Xtext version that requires a newer runtime.
-* **Gson at build time.** `gson` in `frontend/language` looks unused (nothing in the sources imports `com.google.gson`), but the TextMate fragment in `workflow/generate.mwe2` needs it. The exec plugin runs with the class path scope `compile`, so `provided` scope works, and Gson is not shaded or passed on. Removing it fails the build with `NoClassDefFoundError: com/google/gson/GsonBuilder` in the Xtext generator.
-* **The OSGi framework is in the language server jar but not in the CLI jar.** Xtext's `ReferenceFinder` uses `SubMonitor` (Equinox common), which loads `org.eclipse.osgi.service.debug.DebugOptionsListener`; without `org.eclipse.osgi` every "Find All References" request fails with `NoClassDefFoundError`. The CLI does not search references and excludes it from the shaded jar, from the license files and from the third party list (`excludedArtifacts` and `excludeArtifactIds`: change them together).
-* **Test scope in shaded jars.** A dependency that is declared with `test` scope in `frontend/cli` overrides the compile scope that it gets transitively (for example EMF Compare through `conformancevalidator`). The shade plugin then leaves it out, and the CLI fails at startup with `NoClassDefFoundError`. Declare such a dependency with compile scope.
-* **PlantUML** is `provided` in `frontend/ide` and the root POM manages its version, see [Visualization](architecture.md#visualization).
-* **`dependency:analyze`** is unreliable for `frontend/ide`: the shade plugin rewrites its POM, and the same dependencies were reported as unused and as undeclared in consecutive runs. For the other modules, confirm a finding by checking that the main code compiles without the dependency (declaring it with `test` scope overrides its transitive compile scope). Findings that are left on purpose: `conformancevalidator` has `guava` with runtime scope (EMF Compare needs it, its p2 wrapper does not declare it), `backend-emf` declares `xtext`, `xtext.util`, `xtext.xbase` and `emf.common` (its main code uses types of them), and `org.jetbrains:annotations` keeps compile scope (`provided` would give dependent projects compiler warnings).
-* **Shared versions.** The other repositories copy some versions that the root `pom.xml` manages (EMF, Guava, JUnit, Xtext, Guice, ANTLR, JSpecify). Check them when changing such a version here. The root POM, like NeoJoin-TGG-Backend and NeoJoin-for-Vitruvius, runs the enforcer rule `requireUpperBoundDeps` in every module: Maven picks the version that is nearest in the dependency tree, not the highest, so a library could get an older version than another dependency asks for; the rule fails the build in that case. Fix it by managing the version in the root `pom.xml`, for example `org.eclipse.osgi`, which Xtext asks for in a different version than EMF Ecore (without the managed version, Maven picks the one that is nearest in the tree). After the first release, the other repositories can import the root POM (`<type>pom</type><scope>import</scope>`) and delete their copies.
-* Every ignored or pinned dependency gets its reason and its trigger here, because Dependabot does not track the trigger. The comment next to the ignore rule or the pin (`dependabot.yml`, POM) gives the reason where there is one.
+Dependabot proposes Maven and GitHub Actions updates daily; it does not propose an ignored update again, so whoever changes the trigger of an ignore rule revisits the rule. The root `pom.xml` is the single place for dependency versions; modules declare the libraries whose classes they use, without versions. The enforcer rule `requireUpperBoundDeps` fails the build when Maven picks a lower version (the nearest in the tree) than another dependency asks for: manage the version in the root `pom.xml`, with a comment on who asks for it.
+
+| Dependency                | Rule                                                             | Reason                                                                                                                 | Update trigger                                             |
+| ------------------------- | ---------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------- |
+| `org.eclipse.xtext:*`     | managed in the root `pom.xml`; the parent POM pins the generator | The generator and the libraries have to be in step, see below.                                                         | A parent POM that pins a newer generator.                  |
+| `org.antlr:antlr-runtime` | ignored in `dependabot.yml`, managed in the root `pom.xml`       | Xtext requires `[3.2.0,3.2.1)`; its parsers use `Token.EOF_TOKEN`, removed in ANTLR 3.5 (`NoSuchFieldError` in tests). | An Xtext release that requires a newer runtime.            |
+| `org.eclipse.osgi`        | managed in the root `pom.xml`                                    | Xtext asks for a different version than EMF Ecore (`requireUpperBoundDeps`).                                           | `requireUpperBoundDeps` reports a version that is too low. |
+
+* **Xtext:** the generator is a dependency of the `exec-maven-plugin` that the parent POM configures; the libraries are managed here. Raise both together: a library update alone leaves the generator behind, and the new libraries may ask for newer versions of other dependencies. The generator rejects JUnit 5, so `workflow/generate.mwe2` sets `junitVersion = "6"`. NeoJoin-TGG-Backend and NeoJoin-for-Vitruvius use the Xtext version managed here.
+* **Declaring dependencies:** `./mvnw dependency:analyze` does not see supertypes (`backend-emf` needs `emf.common` and `xtext.util` for supertypes of the types it uses) and is unreliable for the shaded modules `frontend/ide` and `frontend/cli`. A direct declaration with `test` scope demotes the transitive compile dependency in that module, so a library can drop out of a shaded jar. Check a candidate by compiling and by running the tests against the packaged jar.
+* **OSGi framework:** the language server jar contains `org.eclipse.osgi` (find references needs it), the CLI jar does not. The exclusion is in three places of `frontend/cli/pom.xml` (shade `artifactSet`, `excludedArtifacts`, `excludeArtifactIds`); change them together.
+* **Shared versions:** the other repositories copy some versions of the root `pom.xml` (EMF, Guava, JUnit, Xtext, Guice, ANTLR, JSpecify); check them when changing one.
 
 Third party licenses of the jars: see [Jar Metadata and Licenses](jar-metadata-and-licenses.md).
 
@@ -143,7 +144,7 @@ cd ../NeoJoin-TGG-Backend   # or NeoJoin-for-Vitruvius
 ./mvnw clean verify -Dmaven.repo.local=/path/to/scratch-repository
 ```
 
-The scratch repository keeps your real local repository free of the changed snapshots. Start it as a copy of `~/.m2/repository` (about 830 MB) to build offline. Both repositories need Java 21. List which classes of this repository they import before changing or moving them.
+The scratch repository keeps your real local repository free of the changed snapshots. Start it as a copy of `~/.m2/repository` (about 830 MB) to build offline. List which classes of this repository they import before changing or moving them.
 
 ## Issues and Pull Requests
 

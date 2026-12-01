@@ -243,7 +243,7 @@
               <createSourcesJar>false</createSourcesJar>
               <artifactSet>
                 <excludes>
-                  <!-- not needed at runtime: OSGi framework (pulled in by EMF Ecore) -->
+                  <!-- OSGi framework (pulled in by EMF Ecore): only needed for find references, which the CLI does not offer; the language server jar keeps it -->
                   <exclude>org.eclipse.platform:org.eclipse.osgi</exclude>
                 </excludes>
               </artifactSet>

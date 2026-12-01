@@ -225,7 +225,7 @@ To run the language server:
 
 * JDK 21+
 * [Graphviz](https://plantuml.com/graphviz-dot) *(for the view type visualization)*
-* The PlantUML jar (`plantuml-<version>.jar` from the [PlantUML releases](https://github.com/plantuml/plantuml/releases)) *(for the view type visualization; the language server is tested with 1.2026.2)*
+* The PlantUML jar (`plantuml-<version>.jar` from the [PlantUML releases](https://github.com/plantuml/plantuml/releases)) *(for the view type visualization)*
 
 ### Command Line Interface
 
