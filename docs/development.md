@@ -4,7 +4,7 @@ This page is for contributors: how to build the project, the constraints of its 
 
 ## Build
 
-The project is a Maven multi-module build with the Maven wrapper `./mvnw` and the parent POM `tools.vitruv:parent` 4.0.0. Building needs JDK 21 or later (CI uses Temurin 21). All commands run from the repository root:
+The project is a Maven multi-module build with the Maven wrapper `./mvnw` and the parent POM `tools.vitruv:parent` 4.0.2. Building needs JDK 21 or later (CI uses Temurin 21). All commands run from the repository root:
 
 ```sh
 ./mvnw clean compile                      # regenerate the Xtext code (MWE2) and compile; needed after a fresh clone or a grammar change
@@ -107,7 +107,7 @@ The job `deploy-snapshot` runs `./mvnw clean deploy -P snapshot -DskipTests` on 
 
 ## Dependencies
 
-* **Xtext 2.44.** The root POM manages the Xtext libraries and pins the plugins that run the generator (the dependencies of `exec-maven-plugin`, `xtext-maven-plugin` and `xtend-maven-plugin`) to the same version, because the parent POM 4.0.0 pins the tooling to 2.43.0. Trigger to remove the plugin pins: the parent POM pins the Xtext version that the libraries use (parent POM 4.0.2 pins 2.44.0). Xtext 2.43 and later need Java 21. `workflow/generate.mwe2` sets `junitVersion = "6"`, because Xtext no longer supports JUnit 5 since 2.43 (the generator accepts only 4 and 6). NeoJoin-TGG-Backend and NeoJoin-for-Vitruvius follow this Xtext version.
+* **Xtext 2.44.** The root POM manages the Xtext libraries, and the parent POM pins the plugins that run the generator (`exec-maven-plugin`, `xtext-maven-plugin` and `xtend-maven-plugin`) to the same version. Raise the parent POM and the libraries together: with different versions the generated code and the runtime libraries do not match (parent POM 4.0.0 pinned the tooling to 2.43.0, so 4.0.2 is the first one that matches Xtext 2.44). Xtext 2.43 and later need Java 21. `workflow/generate.mwe2` sets `junitVersion = "6"`, because Xtext no longer supports JUnit 5 since 2.43 (the generator accepts only 4 and 6). NeoJoin-TGG-Backend and NeoJoin-for-Vitruvius follow this Xtext version.
 * **ANTLR 3.2.** `antlr-runtime` is managed at 3.2: Xtext requires `org.antlr.runtime` in `[3.2.0,3.2.1)` (manifest of `org.eclipse.xtext`, the same in 2.42 and 2.44), and the parsers it generates use `Token.EOF_TOKEN`, which ANTLR 3.5 removed. With 3.5.3 the tests of `frontend/language` fail with `NoSuchFieldError: ... Token EOF_TOKEN`. Dependabot ignores its updates. Trigger to revisit: an Xtext version that requires a newer runtime.
 * **Gson at build time.** `gson` in `frontend/language` looks unused (nothing in the sources imports `com.google.gson`), but the TextMate fragment in `workflow/generate.mwe2` needs it. The exec plugin runs with the class path scope `compile`, so `provided` scope works, and Gson is not shaded or passed on. Removing it fails the build with `NoClassDefFoundError: com/google/gson/GsonBuilder` in the Xtext generator.
 * **The OSGi framework is in the language server jar but not in the CLI jar.** Xtext's `ReferenceFinder` uses `SubMonitor` (Equinox common), which loads `org.eclipse.osgi.service.debug.DebugOptionsListener`; without `org.eclipse.osgi` every "Find All References" request fails with `NoClassDefFoundError`. The CLI does not search references and excludes it from the shaded jar, from the license files and from the third party list (`excludedArtifacts` and `excludeArtifactIds`: change them together).
