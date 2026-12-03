@@ -96,12 +96,13 @@ public class Transformator {
         // phase 1:
         // create root instance
         var roots = transformTargetClass(aqr.root());
-        check(
-            roots.size() == 1, () -> "expected exactly one root instance of type %s, but found %d".formatted(
-                aqr.root().name(),
-                roots.size()
-            )
-        );
+
+        if (roots.size() != 1) {
+            throw new TransformatorException(
+                "expected exactly one root instance of type %s, but found %d".formatted(aqr.root().name(), roots.size())
+            );
+        }
+
         root = roots.getFirst();
 
         // create other instances and store them in the root instance
