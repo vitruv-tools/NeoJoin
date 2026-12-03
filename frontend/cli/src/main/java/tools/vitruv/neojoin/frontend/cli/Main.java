@@ -139,7 +139,7 @@ public class Main implements Callable<Integer> {
      * @param args    formatting arguments
      * @see java.io.PrintStream#printf(String, Object...)
      */
-    private void printError(String message, @Nullable Object... args) {
+    private static void printError(String message, @Nullable Object... args) {
         System.err.print("[ERROR] ");
         System.err.printf(message, args);
         System.err.println();
@@ -212,8 +212,8 @@ public class Main implements Callable<Integer> {
     private static void printIssues(Optional<? extends QueryParserIssue> issue) {
         issue.ifPresent(it -> { switch (it) {
             case QueryParserIssue.ValidationIssue(var validationIssues) -> printIssues(validationIssues);
-            case QueryParserIssue.ReadingQueryFailed readingQueryFailed -> System.err.printf(readingQueryFailed.toString());
-            case QueryParserIssue.InvalidFileExtention invalidFileExtention -> System.err.printf(invalidFileExtention.toString());
+            case QueryParserIssue.ReadingQueryFailed readingQueryFailed -> printError(readingQueryFailed.toString());
+            case QueryParserIssue.InvalidFileExtention invalidFileExtention -> printError(invalidFileExtention.toString());
         }});
     }
 

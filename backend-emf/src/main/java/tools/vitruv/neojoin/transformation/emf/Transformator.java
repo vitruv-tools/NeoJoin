@@ -17,10 +17,8 @@ import tools.vitruv.neojoin.model.AQRTargetClass;
 import tools.vitruv.neojoin.model.ExpressionInterpreter;
 import tools.vitruv.neojoin.transformation.emf.source.GroupingSource;
 import tools.vitruv.neojoin.transformation.emf.source.InstanceSourceFactory;
-import tools.vitruv.neojoin.common.TypeCasts;
 import tools.vitruv.neojoin.common.Result;
 import tools.vitruv.neojoin.common.ThrowingRunnable;
-import tools.vitruv.neojoin.model.ExpressionInterpreter;
 
 import java.util.ArrayList;
 import java.util.List;
