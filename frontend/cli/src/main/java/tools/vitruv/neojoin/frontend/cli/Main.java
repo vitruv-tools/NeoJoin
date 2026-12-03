@@ -10,6 +10,7 @@ import org.eclipse.xtext.diagnostics.Severity;
 import org.eclipse.xtext.validation.Issue;
 import org.jspecify.annotations.NullUnmarked;
 import org.jspecify.annotations.Nullable;
+
 import picocli.CommandLine;
 import picocli.CommandLine.ArgGroup;
 import picocli.CommandLine.Command;
@@ -18,6 +19,7 @@ import picocli.CommandLine.Parameters;
 import tools.vitruv.neojoin.NeoJoinStandaloneSetup;
 import tools.vitruv.neojoin.Parser;
 import tools.vitruv.neojoin.SourceLocation;
+import tools.vitruv.neojoin.Parser.QueryParserIssue;
 import tools.vitruv.neojoin.collector.CollectorIssue;
 import tools.vitruv.neojoin.collector.InstanceModelCollector;
 import tools.vitruv.neojoin.collector.PackageDuplicationException;
@@ -28,6 +30,7 @@ import tools.vitruv.neojoin.transformation.emf.TransformatorException;
 import tools.vitruv.neojoin.common.EMFUtils;
 import tools.vitruv.neojoin.common.Utils;
 
+import java.util.Optional;
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -110,6 +113,7 @@ public class Main implements Callable<Integer> {
         } catch (ParameterResolutionException|PackageDuplicationException e) {
             printError(e.getMessage());
         } catch (IllegalArgumentException ex) {
+            System.out.println("illegal argument exception");
             printError("%s", ex.getMessage());
         } catch (TransformatorException e) {
             var source = e.getSourceElement();
@@ -121,6 +125,7 @@ public class Main implements Callable<Integer> {
         } catch (IOException e) {
             printError("Failed to write output: %s", e.getMessage());
         } catch (WrappedException e) {
+            e.printStackTrace();
             printError("Failed to read input model: %s", e.getMessage());
         }
 
@@ -155,7 +160,7 @@ public class Main implements Callable<Integer> {
         var setup = new NeoJoinStandaloneSetup(registry);
         var result = setup.getParser().parse(URI.createFileURI(queryFile.toString()));
 
-        printIssues(result.issues());
+        printIssues(result.issue());
 
         if (result instanceof Parser.Result.Failure) {
             return 1;
@@ -202,6 +207,14 @@ public class Main implements Callable<Integer> {
         }
 
         return 0;
+    }
+
+    private static void printIssues(Optional<? extends QueryParserIssue> issue) {
+        issue.ifPresent(it -> { switch (it) {
+            case QueryParserIssue.ValidationIssue(var validationIssues) -> printIssues(validationIssues);
+            case QueryParserIssue.ReadingQueryFailed readingQueryFailed -> System.err.printf(readingQueryFailed.toString());
+            case QueryParserIssue.InvalidFileExtention invalidFileExtention -> System.err.printf(invalidFileExtention.toString());
+        }});
     }
 
     private static void printIssues(List<Issue> issues) {

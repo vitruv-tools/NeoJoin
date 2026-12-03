@@ -120,7 +120,7 @@ public abstract class AbstractTransformationTest {
         if (result instanceof Parser.Result.Success success) {
             return success.aqr();
         }
-        throw new AssertionError("Query has errors: " + result.issues());
+        throw new AssertionError("Query has errors: " + result.issue().stream().toList());
     }
 
     protected EObject internalTransform(String query) throws TransformatorException {
