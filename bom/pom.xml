@@ -24,6 +24,12 @@
   </description>
   <url>https://github.com/vitruv-tools/NeoJoin</url>
 
+  <!-- the BOM has no code; without the skip, checkstyle:check (CI job checkstyle) fails here, because the parent POM
+       points to a checkstyle.xml relative to this module -->
+  <properties>
+    <checkstyle.skip>true</checkstyle.skip>
+  </properties>
+
   <!-- Organizational Information -->
   <licenses>
     <license>
