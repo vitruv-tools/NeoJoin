@@ -15,7 +15,7 @@ class ReferenceInheritanceTest extends AbstractKennelTest {
      * classes. Rex is also mapped to the unrelated class DogView, which must not make the reference ambiguous.
      */
     @Test
-    void referencesTypedWithSuperClassResolveToInstancesOfSubClasses() {
+    void referencesTypedWithSuperClassResolveToInstancesOfSubClasses() throws TransformatorException {
         var result = transform("""
             from Animal a
             create Pet {
@@ -110,7 +110,7 @@ class ReferenceInheritanceTest extends AbstractKennelTest {
      * A subquery includes instances of sub classes of its source class.
      */
     @Test
-    void subQueryIncludesSubClassInstances() {
+    void subQueryIncludesSubClassInstances() throws TransformatorException {
         var result = transform("""
             from Kennel k
             create KennelT {

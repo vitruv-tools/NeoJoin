@@ -4,7 +4,9 @@ import org.eclipse.emf.ecore.EClass;
 import org.eclipse.emf.ecore.EObject;
 import org.eclipse.emf.ecore.resource.Resource;
 import tools.vitruv.neojoin.common.EMFUtils;
+import tools.vitruv.neojoin.common.Result;
 import tools.vitruv.neojoin.transformation.emf.InstanceTuple;
+import tools.vitruv.neojoin.transformation.emf.TransformatorException;
 
 import java.util.stream.Stream;
 
@@ -26,8 +28,8 @@ public class FromSource implements InstanceSource {
     }
 
     @Override
-    public Stream<InstanceTuple> get() {
-        return getEObjects().map(InstanceTuple::new);
+    public Stream<Result<InstanceTuple, TransformatorException>> get() {
+        return getEObjects().map(it -> Result.of(new InstanceTuple(it)));
     }
 
     public Stream<EObject> getEObjects() {

@@ -53,7 +53,7 @@ public class GeneratedModelTest extends AbstractTransformationTest implements In
     }
 
     @Test
-    void expressionReadsFeature() {
+    void expressionReadsFeature() throws TransformatorException {
         var result = internalTransform("""
             export package to "http://example.com"
 

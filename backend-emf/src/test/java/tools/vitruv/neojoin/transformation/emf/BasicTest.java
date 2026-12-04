@@ -11,7 +11,7 @@ import static tools.vitruv.neojoin.transformation.emf.InstanceModelAssertions.as
 public class BasicTest extends DefaultTransformationTest {
 
     @Test
-    void basic() {
+    void basic() throws TransformatorException {
         var result = transform("""
             from Restaurant r create { r.name }
             """);
@@ -23,7 +23,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void implicitFeatureAccess() {
+    void implicitFeatureAccess() throws TransformatorException {
         var result = transform("""
             from Restaurant create { name }
             """);
@@ -35,7 +35,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void condition() {
+    void condition() throws TransformatorException {
         var result = transform("""
             from Restaurant r where r.name.startsWith("Pizzeria") create { r.name }
             """);
@@ -46,7 +46,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void multipleConditions() {
+    void multipleConditions() throws TransformatorException {
         var result = transform("""
             from Restaurant r
             where r.name.startsWith("Pizzeria")
@@ -60,7 +60,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void multipleConditionsAreConjunctive() {
+    void multipleConditionsAreConjunctive() throws TransformatorException {
         var result = transform("""
             from Restaurant r
             where r.name.startsWith("Pizzeria")
@@ -73,7 +73,20 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void expression() {
+    void multipleConditionsWithNullCheck() throws TransformatorException {
+        var result = transform("""
+            from Restaurant r
+            where r.address !== null
+            where r.address.length > 100
+            create { r.name }
+            """);
+
+        assertThat(result)
+            .hasNoMoreInstances();
+    }
+
+    @Test
+    void expression() throws TransformatorException {
         var result = transform("""
             from Restaurant r create {
                 r.name
@@ -98,7 +111,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void multiClass() {
+    void multiClass() throws TransformatorException {
         var result = transform("""
             from Restaurant r create {
                 r.name
@@ -119,7 +132,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void multiClassWithReference() {
+    void multiClassWithReference() throws TransformatorException {
         var result = transform("""
             from Restaurant r create {
                 r.name
@@ -150,7 +163,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void renamedTarget() {
+    void renamedTarget() throws TransformatorException {
         var result = transform("""
             from Restaurant r create {
                 r.name
@@ -246,7 +259,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void indirectFeatureCopy() {
+    void indirectFeatureCopy() throws TransformatorException {
         transform("""
             from restaurant.Store s create Store {
                 s.restaurants.first.sells
@@ -255,7 +268,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void notManyReference() {
+    void notManyReference() throws TransformatorException {
         transform("""
             from Restaurant r create {
                 r.name
@@ -265,7 +278,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void selfReference() {
+    void selfReference() throws TransformatorException {
         var result = transform("""
             from Restaurant rest
             create Result {
@@ -291,7 +304,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void nullValueInFeature() {
+    void nullValueInFeature() throws TransformatorException {
         var result = transform("""
             from Restaurant rest
             create Result {
@@ -314,7 +327,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void noSourceTest() {
+    void noSourceTest() throws TransformatorException {
         var result = transform("""
             create Result {
                 test := 5 + 7
@@ -331,7 +344,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void manyAttribute() {
+    void manyAttribute() throws TransformatorException {
         var result = transform("""
             create Test {
                 test [*] := #[1, 2]
@@ -362,7 +375,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void subQuery() {
+    void subQuery() throws TransformatorException {
         var result = transform("""
             from Restaurant r
             where r.name.startsWith("Pizzeria")
@@ -389,7 +402,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void typeCast() {
+    void typeCast() throws TransformatorException {
         var result = internalTransform("""
             export package to "http://example.com"
             import "http://vitruv.tools/typecasts"
@@ -418,7 +431,7 @@ public class BasicTest extends DefaultTransformationTest {
     }
 
     @Test
-    void typeCastFromBoxed() {
+    void typeCastFromBoxed() throws TransformatorException {
         var result = internalTransform("""
             export package to "http://example.com"
             import "http://vitruv.tools/typecasts"

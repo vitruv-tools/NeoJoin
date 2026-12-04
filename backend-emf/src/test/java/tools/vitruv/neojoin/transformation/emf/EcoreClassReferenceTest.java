@@ -26,7 +26,7 @@ public class EcoreClassReferenceTest extends AbstractTransformationTest implemen
         return List.of("/instances/eobject-ref.xmi");
     }
 
-    private void transformAndAssert(String query, Consumer<EObject> assertion) {
+    private void transformAndAssert(String query, Consumer<EObject> assertion) throws TransformatorException {
         assertion.accept(internalTransform("""
             export package to "http://example.com"
 
@@ -36,7 +36,7 @@ public class EcoreClassReferenceTest extends AbstractTransformationTest implemen
     }
 
     @Test
-    void referenceToEObjectPointsToTargetInstanceOfSelectedSource() {
+    void referenceToEObjectPointsToTargetInstanceOfSelectedSource() throws TransformatorException {
         transformAndAssert("""
             from Holder h create Holder { h.name h.target }
             """, result -> assertThat(result)
@@ -51,7 +51,7 @@ public class EcoreClassReferenceTest extends AbstractTransformationTest implemen
     }
 
     @Test
-    void containmentReferenceToEObjectContainsTargetInstanceOfSelectedSource() {
+    void containmentReferenceToEObjectContainsTargetInstanceOfSelectedSource() throws TransformatorException {
         transformAndAssert("""
             from Container c create Container { c.content }
             from Leaf l create Leaf { l.name }

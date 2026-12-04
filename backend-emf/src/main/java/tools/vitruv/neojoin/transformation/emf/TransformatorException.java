@@ -3,6 +3,7 @@ package tools.vitruv.neojoin.transformation.emf;
 import org.eclipse.emf.ecore.EObject;
 import org.jspecify.annotations.Nullable;
 
+
 /**
  * Thrown for user caused errors during transformation. This includes:
  * <ul>
@@ -11,7 +12,7 @@ import org.jspecify.annotations.Nullable;
  *     <li>Reference to an instance that is either missing in the target model or mapped multiple times</li>
  * </ul>
  */
-public class TransformatorException extends RuntimeException {
+public class TransformatorException extends Exception {
 
     private final @Nullable EObject source;
 

@@ -10,7 +10,7 @@ import static tools.vitruv.neojoin.transformation.emf.InstanceModelAssertions.as
 public class ParameterTest extends DefaultTransformationTest {
 
     @Test
-    void attributeParameter() {
+    void attributeParameter() throws TransformatorException {
         var result = transform("""
             param minEmployees : EInt
 
@@ -23,7 +23,7 @@ public class ParameterTest extends DefaultTransformationTest {
     }
 
     @Test
-    void listParameter() {
+    void listParameter() throws TransformatorException {
         var result = transform("""
             param names : EList<EString>
 

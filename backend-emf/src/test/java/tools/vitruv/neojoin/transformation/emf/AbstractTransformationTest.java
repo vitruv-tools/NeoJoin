@@ -120,16 +120,17 @@ public abstract class AbstractTransformationTest {
         if (result instanceof Parser.Result.Success success) {
             return success.aqr();
         }
-        throw new AssertionError("Query has errors: " + result.issues());
+        throw new AssertionError("Query has errors: " + result.issue().stream().toList());
     }
 
-    protected EObject internalTransform(String query) {
+    protected EObject internalTransform(String query) throws TransformatorException {
         return internalTransform(query, Map.of());
     }
 
-    protected EObject internalTransform(String query, Map<String, Object> parameters) {
+    protected EObject internalTransform(String query, Map<String, Object> parameters) throws TransformatorException {
         var aqr = internalParseAQR(query);
         var targetMetaModel = new MetaModelGenerator(aqr).generate().pack();
+
         return new Transformator(
             getInjector().getInstance(ExpressionInterpreter.class),
             aqr,

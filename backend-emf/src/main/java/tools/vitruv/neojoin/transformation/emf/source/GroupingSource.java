@@ -5,8 +5,13 @@ import org.eclipse.xtext.xbase.XExpression;
 import org.jspecify.annotations.Nullable;
 
 import static tools.vitruv.neojoin.common.Enumerated.enumerate;
+
+import tools.vitruv.neojoin.common.Utils;
 import tools.vitruv.neojoin.transformation.emf.ExpressionEvaluator;
 import tools.vitruv.neojoin.transformation.emf.InstanceTuple;
+import tools.vitruv.neojoin.common.Pair;
+import tools.vitruv.neojoin.common.Result;
+import tools.vitruv.neojoin.transformation.emf.TransformatorException;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -14,6 +19,7 @@ import java.util.stream.Collectors;
 import java.util.stream.LongStream;
 import java.util.stream.Stream;
 
+import static tools.vitruv.neojoin.common.Utils.collectFailingFast;
 import static tools.vitruv.neojoin.common.Assertions.check;
 
 /**
@@ -34,14 +40,28 @@ public class GroupingSource {
         this.evaluator = evaluator;
     }
 
-    public Stream<List<List<EObject>>> get() {
-        var grouped = inner.get().collect(Collectors.groupingBy(this::getGroupingKey));
-        return grouped.values().stream().map(GroupingSource::map);
+    public Result<Stream<List<List<EObject>>>, TransformatorException> get() {
+        var groupedOrFailure = inner.get()
+            .map(it -> it.bind(this::associateWithGroupingKey))
+            .collect(Utils.groupOrFail());
+
+        return groupedOrFailure
+            .map(grouped -> grouped.values().stream().map(GroupingSource::map));
     }
 
-    private List<?> getGroupingKey(InstanceTuple tuple) {
+    private Result<Pair<List<?>, InstanceTuple>, TransformatorException> associateWithGroupingKey(InstanceTuple tuple) {
+        return Result.executeCatching(TransformatorException.class, () ->
+            Pair.of(getGroupingKey(tuple), tuple)
+        );
+    }
+
+    private List<?> getGroupingKey(InstanceTuple tuple) throws TransformatorException {
         var context = evaluator.createContext(tuple, null);
-        return groupingExpressions.stream().map(context::evaluateExpression).toList();
+        var key = new ArrayList<@Nullable Object>(groupingExpressions.size());
+        for (var expression : groupingExpressions) {
+            key.add(context.evaluateExpression(expression));
+        }
+        return key;
     }
 
     /**

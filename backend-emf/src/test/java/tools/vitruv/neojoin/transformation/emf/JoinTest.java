@@ -8,7 +8,7 @@ import static tools.vitruv.neojoin.transformation.emf.InstanceModelAssertions.as
 public class JoinTest extends DefaultTransformationTest {
 
     @Test
-    void cartesianProduct() {
+    void cartesianProduct() throws TransformatorException {
         var result = transform("""
             from Restaurant rest
             join ReviewPage rev
@@ -39,7 +39,7 @@ public class JoinTest extends DefaultTransformationTest {
     }
 
     @Test
-    void joinOnAttribute() {
+    void joinOnAttribute() throws TransformatorException {
         var result = transform("""
             from Restaurant rest
             join ReviewPage rev
@@ -63,7 +63,7 @@ public class JoinTest extends DefaultTransformationTest {
     }
 
     @Test
-    void joinOnReference() {
+    void joinOnReference() throws TransformatorException {
         var result = transform("""
             from Restaurant r1
             join Restaurant r2
@@ -87,7 +87,7 @@ public class JoinTest extends DefaultTransformationTest {
     }
 
     @Test
-    void multiJoin() {
+    void multiJoin() throws TransformatorException {
         var result = transform("""
             from Restaurant rest
             join ReviewPage rev
@@ -138,7 +138,7 @@ public class JoinTest extends DefaultTransformationTest {
     }
 
     @Test
-    void joinWithExpressionCondition() {
+    void joinWithExpressionCondition() throws TransformatorException {
         var result = transform("""
             from Restaurant rest
             join ReviewPage rev
@@ -159,7 +159,7 @@ public class JoinTest extends DefaultTransformationTest {
     }
 
     @Test
-    void leftJoinTest() {
+    void leftJoinTest() throws TransformatorException {
         var result = transform("""
             from Restaurant rest
             left join ReviewPage rev
@@ -184,7 +184,7 @@ public class JoinTest extends DefaultTransformationTest {
     }
 
     @Test
-    void joinWithMultipleConditions() {
+    void joinWithMultipleConditions() throws TransformatorException {
         var result = transform("""
             from Restaurant rest
             join ReviewPage rev
@@ -206,7 +206,7 @@ public class JoinTest extends DefaultTransformationTest {
     }
 
     @Test
-    void multiJoinWithMultipleConditions() {
+    void multiJoinWithMultipleConditions() throws TransformatorException {
         var result = transform("""
             from Restaurant rest
             join ReviewPage rev
@@ -235,7 +235,7 @@ public class JoinTest extends DefaultTransformationTest {
     }
 
     @Test
-    void conditionsAreAppliedAfterLeftJoin() {
+    void conditionsAreAppliedAfterLeftJoin() throws TransformatorException {
         var result = transform("""
             from Restaurant rest
             left join ReviewPage rev
@@ -258,7 +258,7 @@ public class JoinTest extends DefaultTransformationTest {
     }
 
     @Test
-    void joinOnNullObject() {
+    void joinOnNullObject() throws TransformatorException {
         var result = transform("""
             from Restaurant r1
             left join Restaurant r2
@@ -285,4 +285,48 @@ public class JoinTest extends DefaultTransformationTest {
             .hasNoMoreInstances();
     }
 
+    @Test
+    void joinWithMultipleConditionsWithNullCheck() throws TransformatorException {
+        var result = transform("""
+                from Restaurant r
+                join Restaurant s
+                    on s.address !== null
+                    on s.address.length > 3
+                create Place {
+                    a := r.name
+                    b := s.name
+                }
+                """);
+
+        assertThat(result)
+            .hasInstance("Place",
+                and(attribute("a", "Pizzeria Toni"), attribute("a", "Pizzeria Toni")))
+            .hasInstance(
+                "Place",
+                and(attribute("a", "Brauhaus"), attribute("b", "Pizzeria Toni"))
+            )
+            .hasNoMoreInstances();
+    }
+
+    @Test
+    void joinOnNotNullAndSecondCondition() throws TransformatorException {
+        var result = transform("""
+            from Restaurant r
+            join Restaurant s
+                on s.address !== null && s.address.length > 3
+            create Place {
+                a := r.name
+                b := s.name
+            }
+            """);
+
+        assertThat(result)
+            .hasInstance("Place",
+                and(attribute("a", "Pizzeria Toni"), attribute("a", "Pizzeria Toni")))
+            .hasInstance(
+                "Place",
+                and(attribute("a", "Brauhaus"), attribute("b", "Pizzeria Toni"))
+            )
+            .hasNoMoreInstances();
+    }
 }

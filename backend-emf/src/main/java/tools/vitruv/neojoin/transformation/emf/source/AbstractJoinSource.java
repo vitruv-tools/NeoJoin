@@ -1,10 +1,11 @@
 package tools.vitruv.neojoin.transformation.emf.source;
 
 import org.eclipse.emf.ecore.EObject;
-import tools.vitruv.neojoin.common.Utils;
 import tools.vitruv.neojoin.model.AQRJoin;
 import tools.vitruv.neojoin.transformation.emf.ExpressionEvaluator;
 import tools.vitruv.neojoin.transformation.emf.InstanceTuple;
+import tools.vitruv.neojoin.common.Utils;
+import tools.vitruv.neojoin.transformation.emf.TransformatorException;
 
 import java.util.Objects;
 
@@ -27,7 +28,7 @@ public abstract class AbstractJoinSource implements InstanceSource {
         this.evaluator = evaluator;
     }
 
-    protected boolean evaluateConditions(InstanceTuple left, EObject right) {
+    protected boolean evaluateConditions(InstanceTuple left, EObject right) throws TransformatorException {
         return evaluateFeatureConditions(left, right) && evaluateExpressionConditions(left, right);
     }
 
@@ -57,9 +58,14 @@ public abstract class AbstractJoinSource implements InstanceSource {
         return true;
     }
 
-    private boolean evaluateExpressionConditions(InstanceTuple left, EObject right) {
+    private boolean evaluateExpressionConditions(InstanceTuple left, EObject right) throws TransformatorException {
         var context = evaluator.createContext(new InstanceTuple(left, right), join.from());
-        return join.expressionConditions().stream().allMatch(context::evaluateCondition);
+        for (var expression : join.expressionConditions()) {
+            if (!context.evaluateCondition(expression)) {
+                return false;
+            }
+        }
+        return true;
     }
 
 }

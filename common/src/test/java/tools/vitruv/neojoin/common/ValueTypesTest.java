@@ -20,7 +20,7 @@ class ValueTypesTest {
         var failure = new IllegalStateException();
 
         assertThat(new Result.Success<>(1).value()).isEqualTo(1);
-        assertThat(new Result.Failure<Integer>(failure).throwable()).isSameAs(failure);
+        assertThat(new Result.Failure<Integer, IllegalStateException>(failure).throwable()).isSameAs(failure);
     }
 
     @Test

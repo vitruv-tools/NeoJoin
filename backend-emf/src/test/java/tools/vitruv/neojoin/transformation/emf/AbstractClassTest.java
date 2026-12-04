@@ -20,7 +20,7 @@ class AbstractClassTest extends AbstractKennelTest {
      * of abstract classes.
      */
     @Test
-    void overridingFeaturesAreEvaluated() {
+    void overridingFeaturesAreEvaluated() throws TransformatorException {
         var result = transform("""
             abstract Named {
                 name: EString
@@ -85,7 +85,7 @@ class AbstractClassTest extends AbstractKennelTest {
     }
 
     @Test
-    void implicitCopyOverridesAbstractFeature() {
+    void implicitCopyOverridesAbstractFeature() throws TransformatorException {
         var result = transform("""
             abstract Bred {
                 breed: EString
@@ -101,7 +101,7 @@ class AbstractClassTest extends AbstractKennelTest {
     }
 
     @Test
-    void overridingFeatureOfConcreteSuperClassUsesOwnExpression() {
+    void overridingFeatureOfConcreteSuperClassUsesOwnExpression() throws TransformatorException {
         var result = transform("""
             from Dog d
             create DogT {
@@ -128,7 +128,7 @@ class AbstractClassTest extends AbstractKennelTest {
      * instances are contained in the kennel and not in the root.
      */
     @Test
-    void inheritedContainmentModifierIsHonored() {
+    void inheritedContainmentModifierIsHonored() throws TransformatorException {
         var result = transform("""
             abstract Holder {
                 items: Dog [containment, *]
@@ -165,7 +165,7 @@ class AbstractClassTest extends AbstractKennelTest {
      * The root class can extend an abstract class and still contains the other classes.
      */
     @Test
-    void rootClassWithSuperClassEvaluatesOverridingFeatureAndReferencesOtherClasses() {
+    void rootClassWithSuperClassEvaluatesOverridingFeatureAndReferencesOtherClasses() throws TransformatorException {
         var result = transform("""
             abstract Named {
                 name: EString
