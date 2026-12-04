@@ -125,7 +125,6 @@ public class Main implements Callable<Integer> {
         } catch (IOException e) {
             printError("Failed to write output: %s", e.getMessage());
         } catch (WrappedException e) {
-            e.printStackTrace();
             printError("Failed to read input model: %s", e.getMessage());
         }
 
