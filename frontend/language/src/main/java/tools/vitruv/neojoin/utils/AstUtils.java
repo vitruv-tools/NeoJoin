@@ -473,7 +473,7 @@ public final class AstUtils {
      * @param source the source to get the froms from
      * @return a stream of all froms in the source
      */
-    public static Stream<From> getAllFroms(Source source) {
+    public static Stream<From> getAllFroms(@Nullable Source source) {
         if (source == null) {
             return Stream.of();
         }
