@@ -92,4 +92,17 @@ public class ParametersAQRTest extends AbstractAQRTest {
             .hasParameter("label", "EString", false);
     }
 
+    @Test
+    void useParameterWithoutSource() {
+        var aqr = parse("""
+            param label : EString
+            create Rest {
+                name := label
+            }
+            """);
+
+        assertThat(aqr)
+            .hasParameter("label", "EString", false);
+    }
+
 }
