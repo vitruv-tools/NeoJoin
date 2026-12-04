@@ -76,7 +76,7 @@ public class PlantUMLBuilder {
     }
 
     public void legend(String headline, String position, Runnable content) {
-        appendln(legendStart(position));
+        appendln(position.isEmpty() ? "legend" : "legend " + position);
 
         if (!headline.isEmpty()) {
             appendln(LegendHeadlineFormat.formatted(headline));
@@ -161,10 +161,5 @@ public class PlantUMLBuilder {
             case ETypedElement.UNSPECIFIED_MULTIPLICITY -> "?";
             default -> Integer.toString(upperBound);
         };
-    }
-
-    private static String legendStart(String position) {
-        return position.isEmpty() ? "legend"
-            : "legend " + position;
     }
 }
