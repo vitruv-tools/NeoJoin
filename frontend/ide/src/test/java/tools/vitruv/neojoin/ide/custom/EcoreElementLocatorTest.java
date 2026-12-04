@@ -36,7 +36,7 @@ class EcoreElementLocatorTest {
         Files.writeString(path, text);
         var resourceSet = new ResourceSetImpl();
         resourceSet.getResourceFactoryRegistry().getExtensionToFactoryMap().put("ecore", new XMIResourceFactoryImpl());
-        return resourceSet.getResource(URI.createURI(path.toUri().toString()), true).getContents().get(0);
+        return resourceSet.getResource(URI.createURI(path.toUri().toString()), true).getContents().getFirst();
     }
 
     /**
@@ -68,7 +68,7 @@ class EcoreElementLocatorTest {
         var text = resource("nested-package.ecore");
         var pack = (EPackage) loadFirstRoot("outer.ecore", text);
 
-        var location = EcoreElementLocator.locate(pack.getESubpackages().get(0).getEClassifier("C"));
+        var location = EcoreElementLocator.locate(pack.getESubpackages().getFirst().getEClassifier("C"));
 
         assertThat(location).isNotNull();
         assertThat(location.getRange()).isEqualTo(rangeOfStartTag(text, 3));

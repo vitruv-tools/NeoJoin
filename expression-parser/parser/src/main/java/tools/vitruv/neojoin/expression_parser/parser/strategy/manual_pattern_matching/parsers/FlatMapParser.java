@@ -86,23 +86,17 @@ public class FlatMapParser implements ReferenceOperatorParser {
     private static ReferenceOperator extractFlatMapArgumentOperator(
             ReferenceOperator flatMapArgumentOperator, XExpression flatMapArgumentExpression)
             throws UnsupportedReferenceExpressionException {
-        if (flatMapArgumentOperator instanceof MemberFeatureCall memberFeatureCall
-                && memberFeatureCall.isCollection()) {
-            return new FlatMap(memberFeatureCall.getFeatureInformation());
-        } else if (flatMapArgumentOperator instanceof MemberFeatureCall memberFeatureCall
-                && !memberFeatureCall.isCollection()) {
-            return new Map(memberFeatureCall.getFeatureInformation());
-        } else if (flatMapArgumentOperator instanceof Map mapCall) {
-            return new Map(mapCall.getFeatureInformation());
-        } else if (flatMapArgumentOperator instanceof FlatMap flatMapCall) {
-            return new FlatMap(flatMapCall.getFeatureInformation());
-        } else if (flatMapArgumentOperator instanceof ReferenceFilter filter) {
-            return new ReferenceFilter(
+        return switch (flatMapArgumentOperator) {
+            case MemberFeatureCall memberFeatureCall when memberFeatureCall.isCollection() ->
+                new FlatMap(memberFeatureCall.getFeatureInformation());
+            case MemberFeatureCall memberFeatureCall -> new Map(memberFeatureCall.getFeatureInformation());
+            case Map mapCall -> new Map(mapCall.getFeatureInformation());
+            case FlatMap flatMapCall -> new FlatMap(flatMapCall.getFeatureInformation());
+            case ReferenceFilter filter -> new ReferenceFilter(
                     filter.getFeature(), filter.getOperator(), filter.getConstantValue());
-        }
-
-        throw new UnsupportedReferenceExpressionException(
-                "The flatMap expression is not supported", flatMapArgumentExpression);
+            default -> throw new UnsupportedReferenceExpressionException(
+                    "The flatMap expression is not supported", flatMapArgumentExpression);
+        };
     }
 
     private static boolean isFlatMapOperation(XMemberFeatureCall featureCall) {

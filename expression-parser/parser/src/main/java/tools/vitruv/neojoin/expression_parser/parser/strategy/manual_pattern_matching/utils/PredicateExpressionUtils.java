@@ -82,14 +82,12 @@ public class PredicateExpressionUtils {
     }
 
     private static Optional<ConstantValue> getConstantExpressionAsString(XExpression expression) {
-        if (expression instanceof XNumberLiteral numberLiteral) {
-            return Optional.of(ConstantValue.of(numberLiteral.getValue()));
-        } else if (expression instanceof XStringLiteral stringLiteral) {
-            return Optional.of(ConstantValue.fromString(stringLiteral.getValue()));
-        } else if (expression instanceof XBooleanLiteral booleanLiteral) {
-            return Optional.of(ConstantValue.fromBoolean(booleanLiteral.isIsTrue()));
-        }
-        return Optional.empty();
+        return switch (expression) {
+            case XNumberLiteral numberLiteral -> Optional.of(ConstantValue.of(numberLiteral.getValue()));
+            case XStringLiteral stringLiteral -> Optional.of(ConstantValue.fromString(stringLiteral.getValue()));
+            case XBooleanLiteral booleanLiteral -> Optional.of(ConstantValue.fromBoolean(booleanLiteral.isIsTrue()));
+            case null, default -> Optional.empty();
+        };
     }
 
     public static final class ConstantPredicate {

@@ -25,6 +25,7 @@ import java.io.InputStream;
 import java.io.OutputStream;
 import java.io.PrintStream;
 import java.io.PrintWriter;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
@@ -176,13 +177,16 @@ public class Main implements Runnable {
         final var config = new LanguageServerIoConfig(
             System.in,
             System.out,
-            logStream != null && isTraceLoggingEnabled() ? new PrintWriter(logStream, true) : null
+            logStream != null && isTraceLoggingEnabled()
+                ? new PrintWriter(logStream, true, StandardCharsets.UTF_8)
+                : null
         );
 
         System.setIn(ServerLauncher.silentIn());
         System.setOut(new PrintStream(
             logStream != null ? logStream : ServerLauncher.silentOut(),
-            true
+            true,
+            StandardCharsets.UTF_8
         ));
         if (logStream != null) {
             // if there is a log file, also redirect stderr to keep all output in one place

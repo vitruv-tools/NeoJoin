@@ -8,6 +8,7 @@ import net.sourceforge.plantuml.klimt.color.ColorMapper;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
+import java.nio.charset.StandardCharsets;
 
 /**
  * Renders PlantUML source code.
@@ -59,7 +60,7 @@ public class PlantUMLRenderer {
             // should not occur because we do not use the file system
             throw new RuntimeException(e);
         }
-        return out.toString();
+        return out.toString(StandardCharsets.UTF_8);
     }
 
 }

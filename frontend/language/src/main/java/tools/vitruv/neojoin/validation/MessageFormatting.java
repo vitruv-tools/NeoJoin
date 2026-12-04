@@ -39,7 +39,7 @@ final class MessageFormatting {
      * {@link MessageFormatting}.
      */
     static WrittenName formatClassifier(ViewTypeDefinition viewType, EClassifier classifier) {
-        return getWrittenNames(viewType, List.of(classifier)).get(0);
+        return getWrittenNames(viewType, List.of(classifier)).getFirst();
     }
 
     /**
@@ -63,14 +63,14 @@ final class MessageFormatting {
      */
     static String formatNames(List<String> names) {
         if (names.size() == 1) {
-            return "'" + names.get(0) + "'";
+            return "'" + names.getFirst() + "'";
         }
         return String.join(", ", names);
     }
 
     private static String join(List<WrittenName> writtenNames) {
         if (writtenNames.size() == 1) {
-            return writtenNames.get(0).quoted();
+            return writtenNames.getFirst().quoted();
         }
         return writtenNames.stream().map(WrittenName::plain).collect(Collectors.joining(", "));
     }
@@ -80,7 +80,7 @@ final class MessageFormatting {
      * name and namespace URI. The candidates are computed once.
      */
     private static List<WrittenName> getWrittenNames(ViewTypeDefinition viewType, List<? extends EClassifier> list) {
-        var names = createClassifierNames(viewType, list.get(0) instanceof EClass);
+        var names = createClassifierNames(viewType, list.getFirst() instanceof EClass);
 
         return list.stream()
             .map(names::write)

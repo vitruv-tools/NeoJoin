@@ -79,7 +79,7 @@ class NeoJoinIdeServerIT {
         resourceSet.getResourceFactoryRegistry().getExtensionToFactoryMap()
             .put("ecore", new EcoreResourceFactoryImpl());
         var viewTypeUri = URI.createFileURI(directory.resolve("query.nj.ecore").toString());
-        var viewType = (EPackage) resourceSet.getResource(viewTypeUri, true).getContents().get(0);
+        var viewType = (EPackage) resourceSet.getResource(viewTypeUri, true).getContents().getFirst();
         var test = (EClass) viewType.getEClassifier("Test");
         assertThat(test.getEStructuralFeatures())
             .extracting(ENamedElement::getName)

@@ -56,7 +56,8 @@ Workflow {
             }
 
             junitSupport = {
-                junitVersion = "5"
+                // the generator accepts JUnit 4 and 6 only
+                junitVersion = "6"
             }
         }
     }

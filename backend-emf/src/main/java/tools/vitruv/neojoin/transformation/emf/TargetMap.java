@@ -80,7 +80,7 @@ public class TargetMap {
                 )
             );
         }
-        return targets.get(0).left();
+        return targets.getFirst().left();
     }
 
     /**

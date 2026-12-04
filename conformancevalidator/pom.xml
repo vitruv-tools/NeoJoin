@@ -14,12 +14,6 @@
   <name>Conformance Validator</name>
   <description>Checks that a view type conforms to a reference meta-model (rules for non-breaking and breaking differences).</description>
 
-  <properties>
-    <maven.compiler.release>17</maven.compiler.release>
-    <maven.compiler.source>17</maven.compiler.source>
-    <maven.compiler.target>17</maven.compiler.target>
-  </properties>
-
   <dependencies>
     <dependency>
       <groupId>org.eclipse.emf</groupId>
@@ -53,11 +47,6 @@
     <dependency>
       <groupId>org.junit.jupiter</groupId>
       <artifactId>junit-jupiter-api</artifactId>
-      <scope>test</scope>
-    </dependency>
-    <dependency>
-      <groupId>org.junit.platform</groupId>
-      <artifactId>junit-platform-engine</artifactId>
       <scope>test</scope>
     </dependency>
   </dependencies>

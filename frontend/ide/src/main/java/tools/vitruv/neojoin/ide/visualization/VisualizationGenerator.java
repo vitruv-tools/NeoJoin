@@ -185,13 +185,13 @@ public class VisualizationGenerator {
     public String generate() {
         check(out.isEmpty(), "Visualization already generated");
 
-        if (mode instanceof Mode.Full) {
-            showClasses(getAllSourceClasses(), false);
-            showClasses(getAllTargetClasses(), true);
-        } else if (mode instanceof Mode.Selected selected) {
-            showClasses(selected.selectedClasses.stream(), true);
-        } else if (mode instanceof Mode.Referenced) {
-            showClasses(getAllTargetClasses(), true);
+        switch (mode) {
+            case Mode.Full() -> {
+                showClasses(getAllSourceClasses(), false);
+                showClasses(getAllTargetClasses(), true);
+            }
+            case Mode.Selected(var selectedClasses) -> showClasses(selectedClasses.stream(), true);
+            case Mode.Referenced() -> showClasses(getAllTargetClasses(), true);
         }
 
         document.document(() -> {
@@ -217,16 +217,20 @@ public class VisualizationGenerator {
             // elements can jump around for example when reformatting the source file or adding spaces.
             .sorted(Comparator.comparing(EClassifier::getName))
             .forEach(classifier -> {
-                if (classifier instanceof EClass clazz) {
-                    // class might have already been generated as super class of another class
-                    if (target) {
-                        targetClazzIfNew(clazz);
-                    } else {
-                        clazzIfNew(clazz);
+                switch (classifier) {
+                    case EClass clazz -> {
+                        // class might have already been generated as super class of another class
+                        if (target) {
+                            targetClazzIfNew(clazz);
+                        } else {
+                            clazzIfNew(clazz);
+                        }
                     }
-                } else if (classifier instanceof EEnum eEnum) {
                     // enum might have already been generated from a class attribute
-                    enumerationIfNew(eEnum);
+                    case EEnum eEnum -> enumerationIfNew(eEnum);
+                    default -> {
+                        // other classifiers (data types) are not shown in this section
+                    }
                 }
             });
     }
