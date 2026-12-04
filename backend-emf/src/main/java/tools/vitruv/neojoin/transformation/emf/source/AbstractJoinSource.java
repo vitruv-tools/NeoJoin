@@ -60,8 +60,10 @@ public abstract class AbstractJoinSource implements InstanceSource {
 
     private boolean evaluateExpressionConditions(InstanceTuple left, EObject right) throws TransformatorException {
         var context = evaluator.createContext(new InstanceTuple(left, right), join.from());
-        for (var expression: join.expressionConditions()) {
-            if (!context.evaluateCondition(expression)) return false;
+        for (var expression : join.expressionConditions()) {
+            if (!context.evaluateCondition(expression)) {
+                return false;
+            }
         }
         return true;
     }

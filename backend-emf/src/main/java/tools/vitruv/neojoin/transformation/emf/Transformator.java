@@ -223,7 +223,6 @@ public class Transformator {
      * @param tupleOfLists tuple of instance lists
      * @param evaluator    expression evaluator
      * @return list of transformed instances
-     * @throws TransformatorException
      */
     private EObject createTransformedInstance(
         AQRTargetClass targetClass,
@@ -344,7 +343,9 @@ public class Transformator {
         return mapInstances(instance, (it) -> targetMap.get(it, target));
     }
 
-    private Object mapInstances(Object instance, ThrowingFunction<EObject, EObject, TransformatorException> getTarget) throws TransformatorException {
+    private Object mapInstances(
+            Object instance,
+            ThrowingFunction<EObject, EObject, TransformatorException> getTarget) throws TransformatorException {
         return switch (instance) {
             case List<?> list -> applyTransformationToSourceAndCollectAsList(
                 list.stream(),
@@ -400,9 +401,12 @@ public class Transformator {
 
     /**
      * Applies a transformation function to a stream of elements to be transformed.
+     *
      * @throws TransformatorException if the transformation fails.
      */
-    private <T, R> List<R> applyTransformationToSourceAndCollectAsList(Stream<T> input, ThrowingFunction<T, R, TransformatorException> transformation) throws TransformatorException {
+    private <T, R> List<R> applyTransformationToSourceAndCollectAsList(
+            Stream<T> input,
+            ThrowingFunction<T, R, TransformatorException> transformation) throws TransformatorException {
         return Objects.requireNonNull(
             input
                 .map(it -> Result.executeCatching(TransformatorException.class, () -> transformation.apply(it)))

@@ -88,7 +88,7 @@ public class ExpressionHelper implements ExpressionInterpreter {
     private Interpreter interpreter;
 
     @Override
-    public Result<@Nullable Object,Throwable> evaluate(XExpression expression, IEvaluationContext context) {
+    public Result<@Nullable Object, Throwable> evaluate(XExpression expression, IEvaluationContext context) {
         IEvaluationResult result = interpreter.evaluate(expression, context, CancelIndicator.NullImpl);
         if (result.getException() != null) {
             return new Result.Failure<>(result.getException());

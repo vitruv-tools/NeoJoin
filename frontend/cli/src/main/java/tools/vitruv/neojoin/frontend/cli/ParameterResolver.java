@@ -87,7 +87,10 @@ class ParameterResolver {
         );
     }
 
-    private static EObject loadEClassParameter(String xmiPath, EClass expectedType, EPackage.Registry registry) throws ParameterResolutionException {
+    private static EObject loadEClassParameter(
+            String xmiPath,
+            EClass expectedType,
+            EPackage.Registry registry) throws ParameterResolutionException {
         var resource = loadXmiResource(xmiPath, registry);
 
         if (resource.getContents().isEmpty()) {
@@ -128,7 +131,9 @@ class ParameterResolver {
         return matches;
     }
 
-    private static Resource loadXmiResource(String xmiPath, EPackage.Registry registry) throws ParameterResolutionException {
+    private static Resource loadXmiResource(
+            String xmiPath,
+            EPackage.Registry registry) throws ParameterResolutionException {
         var resourceSet = EMFUtils.createResourceSet(registry);
         try {
             return resourceSet.getResource(URI.createFileURI(xmiPath), true);

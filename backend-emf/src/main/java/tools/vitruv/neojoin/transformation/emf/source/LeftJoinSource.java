@@ -26,7 +26,7 @@ public class LeftJoinSource extends AbstractJoinSource {
                 var joinAndFilter = joinAndFilterByCondition(rightSource, this::evaluateConditions);
                 var results = joinAndFilter.apply(left);
 
-                return Utils.defaultIfEmpty(results, () -> left.map(it -> new InstanceTuple(it, null)) );
+                return Utils.defaultIfEmpty(results, () -> left.map(it -> new InstanceTuple(it, null)));
             });
     }
 

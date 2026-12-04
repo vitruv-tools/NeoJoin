@@ -7,19 +7,17 @@ import java.util.function.Supplier;
 import org.jspecify.annotations.Nullable;
 
 /**
- * Represents the result of an operation that can either {@link Success succeed} by returning a value or {@link Failure
- * fail}
- * with an exception.
+ * Represents the result of an operation that can either {@link Success succeed}
+ * by returning a value or {@link Failure fail} with an exception.
  *
  * @param <T> type of the return value if successful
  */
 @SuppressWarnings("unused") // suppress unused generic T since it is needed
 public sealed interface Result<T extends @Nullable Object, E extends Throwable> {
 
-    public static <T, E extends Exception> Result<T, E>  executeCatching(
+    public static <T, E extends Exception> Result<T, E> executeCatching(
             Class<E> exceptionType,
-            ThrowingSupplier<T, E> f)
-    {
+            ThrowingSupplier<T, E> f) {
         try {
             return Result.of(f.supply());
         } catch (Exception e) {
@@ -30,9 +28,11 @@ public sealed interface Result<T extends @Nullable Object, E extends Throwable> 
             } else if (e instanceof RuntimeException) {
                 throw (RuntimeException) e;
             } else {
-                /* Due to checked exceptions this case can not occur.
+                /*
+                 * Due to checked exceptions this case can not occur.
                  * This is because the only checked exceptions that can be thrown by
-                 * f have to be of type E. */
+                 * f have to be of type E.
+                 */
                 throw new RuntimeException(e);
             }
         }
@@ -41,6 +41,7 @@ public sealed interface Result<T extends @Nullable Object, E extends Throwable> 
     <V> Result<V, E> map(Function<T, V> function);
 
     <V> Result<V, E> bind(Function<T, Result<V, E>> function);
+
     T valueUnsafe() throws E;
 
     <V> V fold(Function<T, V> success, Function<E, V> error);
@@ -50,8 +51,7 @@ public sealed interface Result<T extends @Nullable Object, E extends Throwable> 
     Result<T, E> ifFailure(Consumer<E> function);
 
     record Success<T, E extends Throwable>(
-        T value
-    ) implements Result<T, E> {
+            T value) implements Result<T, E> {
 
         public <F extends Throwable> Success<T, F> cast() {
             return new Success<>(value);
@@ -72,34 +72,33 @@ public sealed interface Result<T extends @Nullable Object, E extends Throwable> 
             return value;
         }
 
-		@Override
-		public Result<T, E> ifSuccess(Consumer<T> function) {
+        @Override
+        public Result<T, E> ifSuccess(Consumer<T> function) {
             function.accept(value);
             return this;
-		}
+        }
 
-		@Override
-		public Result<T, E> ifFailure(Consumer<E> function) {
+        @Override
+        public Result<T, E> ifFailure(Consumer<E> function) {
             // Do nothing since this is not a failure.
             return this;
-		}
+        }
 
-		@Override
-		public <V> V fold(Function<T, V> success, Function<E, V> error) {
+        @Override
+        public <V> V fold(Function<T, V> success, Function<E, V> error) {
             return success.apply(value());
-		}
+        }
 
-		@Override
+        @Override
         public boolean equals(Object other) {
-            return other instanceof Result.Success success &&
-                (success.value() == null && this.value() == null ||
-                success.value() != null && success.value().equals(this.value()));
+            return other instanceof Result.Success success
+                && (success.value() == null && this.value() == null
+                        || success.value() != null && success.value().equals(this.value()));
         }
     }
 
     record Failure<T, E extends Throwable>(
-        E throwable
-    ) implements Result<T, E> {
+            E throwable) implements Result<T, E> {
 
         public <V> Failure<V, E> cast() {
             return new Failure<>(throwable);
@@ -120,24 +119,24 @@ public sealed interface Result<T extends @Nullable Object, E extends Throwable> 
             throw throwable;
         }
 
-		@Override
-		public Result<T, E> ifSuccess(Consumer<T> function) {
+        @Override
+        public Result<T, E> ifSuccess(Consumer<T> function) {
             // Do nothing since this is not a success.
             return this;
-		}
+        }
 
-		@Override
-		public Result<T, E> ifFailure(Consumer<E> function) {
+        @Override
+        public Result<T, E> ifFailure(Consumer<E> function) {
             function.accept(throwable);
             return this;
-		}
+        }
 
-		@Override
-		public <V> V fold(Function<T, V> success, Function<E, V> error) {
+        @Override
+        public <V> V fold(Function<T, V> success, Function<E, V> error) {
             return error.apply(throwable());
-		}
+        }
 
-		@Override
+        @Override
         public boolean equals(Object other) {
             return other instanceof Result.Failure failure && failure.throwable().equals(this.throwable());
         }

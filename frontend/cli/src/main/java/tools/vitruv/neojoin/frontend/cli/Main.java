@@ -110,7 +110,7 @@ public class Main implements Callable<Integer> {
     public Integer call() {
         try {
             return execute();
-        } catch (ParameterResolutionException|PackageDuplicationException e) {
+        } catch (ParameterResolutionException | PackageDuplicationException e) {
             printError(e.getMessage());
         } catch (IllegalArgumentException ex) {
             System.out.println("illegal argument exception");
@@ -150,7 +150,8 @@ public class Main implements Callable<Integer> {
      *
      * @return exit code
      */
-    private int execute() throws IOException, ParameterResolutionException, PackageDuplicationException, TransformatorException {
+    private int execute()
+            throws IOException, ParameterResolutionException, PackageDuplicationException, TransformatorException {
         // collect available meta-models
         var collectionResult = new PackageModelCollector(metaModelPath).collect();
         printCollectorIssues(collectionResult.left());
@@ -210,11 +211,15 @@ public class Main implements Callable<Integer> {
     }
 
     private static void printIssues(Optional<? extends QueryParserIssue> issue) {
-        issue.ifPresent(it -> { switch (it) {
-            case QueryParserIssue.ValidationIssue(var validationIssues) -> printIssues(validationIssues);
-            case QueryParserIssue.ReadingQueryFailed readingQueryFailed -> printError(readingQueryFailed.toString());
-            case QueryParserIssue.InvalidFileExtention invalidFileExtention -> printError(invalidFileExtention.toString());
-        }});
+        issue.ifPresent(it -> {
+            switch (it) {
+                case QueryParserIssue.ValidationIssue(var validationIssues) -> printIssues(validationIssues);
+                case QueryParserIssue.ReadingQueryFailed readingQueryFailed ->
+                    printError(readingQueryFailed.toString());
+                case QueryParserIssue.InvalidFileExtention invalidFileExtention ->
+                    printError(invalidFileExtention.toString());
+            }
+        });
     }
 
     private static void printIssues(List<Issue> issues) {

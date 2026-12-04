@@ -72,7 +72,7 @@ public class BasicTest extends DefaultTransformationTest {
             .hasNoMoreInstances();
     }
 
-   @Test
+    @Test
     void multipleConditionsWithNullCheck() throws TransformatorException {
         var result = transform("""
             from Restaurant r

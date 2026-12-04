@@ -1,6 +1,10 @@
 package tools.vitruv.neojoin.common;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
 import java.util.function.BiConsumer;
 import java.util.function.BinaryOperator;
 import java.util.function.Function;
@@ -9,13 +13,15 @@ import java.util.stream.Collector;
 import java.util.stream.Stream;
 
 /**
- * A {@link Stream#collect(Collector)} that collects a stream of {@link Map.Entry} into a map.
+ * A {@link Stream#collect(Collector)} that collects a stream of
+ * {@link Map.Entry} into a map.
  * Fail on duplicate keys.
  *
- * @param <K>              key type of the map +entries
- * @param <V>              value type of the map entries
+ * @param <K> key type of the map +entries
+ * @param <V> value type of the map entries
  */
-class ToMapFailOnDuplicates<K, V, E extends Exception> implements Collector<Pair<K, V>, ArrayList<Map<K, V>>, Result<Map<K, V>, E>> {
+class ToMapFailOnDuplicates<K, V, E extends Exception>
+        implements Collector<Pair<K, V>, ArrayList<Map<K, V>>, Result<Map<K, V>, E>> {
 
     private final TriFunction<K, V, V, E> exception;
 
@@ -37,7 +43,9 @@ class ToMapFailOnDuplicates<K, V, E extends Exception> implements Collector<Pair
         return (container, next) -> {
             if (!isFailure(container)) {
                 final var previous = container.get(0).put(next.left(), next.right());
-                if (previous != null) fail(container, next.left(), previous);
+                if (previous != null) {
+                    fail(container, next.left(), previous);
+                }
             }
         };
     }
@@ -45,8 +53,11 @@ class ToMapFailOnDuplicates<K, V, E extends Exception> implements Collector<Pair
     @Override
     public BinaryOperator<ArrayList<Map<K, V>>> combiner() {
         return (a, b) -> {
-            if (isFailure(a)) return a;
-            else if (isFailure(b)) return b;
+            if (isFailure(a)) {
+                return a;
+            } else if (isFailure(b)) {
+                return b;
+            }
 
             final var m1 = a.get(0);
             final var m2 = b.get(0);
@@ -90,7 +101,8 @@ class ToMapFailOnDuplicates<K, V, E extends Exception> implements Collector<Pair
         container.add(Map.of(key, duplicateValue));
     }
 
-    private static <K, V, E extends Exception> E getFailure(ArrayList<Map<K, V>> container, TriFunction<K, V, V, E> exception) {
+    private static <K, V, E extends Exception> E getFailure(ArrayList<Map<K, V>> container,
+            TriFunction<K, V, V, E> exception) {
         if (isFailure(container)) {
             var key = container.get(1).keySet().stream().findAny().get();
             var value1 = container.get(1).get(key);

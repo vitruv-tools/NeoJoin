@@ -296,7 +296,7 @@ public class JoinTest extends DefaultTransformationTest {
                     a := r.name
                     b := s.name
                 }
-           """);
+                """);
 
         assertThat(result)
             .hasInstance("Place",
@@ -318,7 +318,7 @@ public class JoinTest extends DefaultTransformationTest {
                 a := r.name
                 b := s.name
             }
-        """);
+            """);
 
         assertThat(result)
             .hasInstance("Place",
