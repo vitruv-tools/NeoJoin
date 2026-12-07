@@ -79,7 +79,7 @@
       <dependency>
         <groupId>net.sourceforge.plantuml</groupId>
         <artifactId>plantuml</artifactId>
-        <version>1.2026.2</version>
+        <version>1.2026.10</version>
       </dependency>
       <dependency>
         <groupId>tools.vitruv</groupId>
