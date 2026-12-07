@@ -323,6 +323,7 @@ The rules and their categories are documented in [Conformance Validation](docs/c
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------- |
 | docs                     | Project documentation                                                                                                 |
 | **backend-emf**          | EMF backend (artifact `transformation.emf`): transformation engine to derive instances of the view based on the query |
+| **bom**                  | Versions of the libraries that the NeoJoin artifacts bring along, for this repository and the ones that build on it   |
 | **common**               | Generic helpers shared by the modules that need them (assertions, pairs, EMF utilities)                               |
 | **expression-parser**    | Parser for the reference expressions of features, for all backends (used by the TGG backend)                          |
 | **conformancevalidator** | Rule-based check whether a generated view type conforms to a reference meta-model                                     |

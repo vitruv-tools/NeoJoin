@@ -45,6 +45,7 @@
   <!-- Modules -->
   <modules>
     <module>backend-emf</module>
+    <module>bom</module>
     <module>common</module>
     <module>conformancevalidator</module>
     <module>frontend</module>
@@ -56,20 +57,19 @@
   <!-- Dependency Management -->
   <dependencyManagement>
     <dependencies>
+      <!-- the versions that projects building on NeoJoin share with it, see docs/development.md (Dependencies). The
+           first entry: of several imported BOMs, the first one wins -->
+      <dependency>
+        <groupId>tools.vitruv</groupId>
+        <artifactId>tools.vitruv.neojoin.bom</artifactId>
+        <version>${project.version}</version>
+        <type>pom</type>
+        <scope>import</scope>
+      </dependency>
       <dependency>
         <groupId>com.google.code.gson</groupId>
         <artifactId>gson</artifactId>
         <version>2.15.0</version>
-      </dependency>
-      <dependency>
-        <groupId>com.google.guava</groupId>
-        <artifactId>guava</artifactId>
-        <version>33.8.0-jre</version>
-      </dependency>
-      <dependency>
-        <groupId>com.google.inject</groupId>
-        <artifactId>guice</artifactId>
-        <version>7.0.0</version>
       </dependency>
       <dependency>
         <groupId>info.picocli</groupId>
@@ -80,103 +80,6 @@
         <groupId>net.sourceforge.plantuml</groupId>
         <artifactId>plantuml</artifactId>
         <version>1.2026.2</version>
-      </dependency>
-      <!-- the runtime that Xtext requires, see docs/development.md (Dependencies) -->
-      <dependency>
-        <groupId>org.antlr</groupId>
-        <artifactId>antlr-runtime</artifactId>
-        <version>3.2</version>
-      </dependency>
-      <dependency>
-        <groupId>org.assertj</groupId>
-        <artifactId>assertj-core</artifactId>
-        <version>3.27.7</version>
-      </dependency>
-      <dependency>
-        <groupId>org.eclipse.emf</groupId>
-        <artifactId>org.eclipse.emf.common</artifactId>
-        <version>2.47.0</version>
-      </dependency>
-      <dependency>
-        <groupId>org.eclipse.emf</groupId>
-        <artifactId>org.eclipse.emf.ecore</artifactId>
-        <version>2.44.0</version>
-      </dependency>
-      <dependency>
-        <groupId>org.eclipse.emf</groupId>
-        <artifactId>org.eclipse.emf.ecore.xmi</artifactId>
-        <version>2.41.0</version>
-      </dependency>
-      <!-- the version that Xtext asks for (EMF Ecore asks for a lower one); without this entry Maven picks the version that
-           is nearest in the dependency tree, which requireUpperBoundDeps rejects. Revisit when EMF or Xtext change:
-           requireUpperBoundDeps reports a version that is too low. -->
-      <dependency>
-        <groupId>org.eclipse.platform</groupId>
-        <artifactId>org.eclipse.osgi</artifactId>
-        <version>3.24.0</version>
-      </dependency>
-      <dependency>
-        <groupId>org.eclipse.lsp4j</groupId>
-        <artifactId>org.eclipse.lsp4j</artifactId>
-        <version>1.0.0</version>
-      </dependency>
-      <dependency>
-        <groupId>org.eclipse.lsp4j</groupId>
-        <artifactId>org.eclipse.lsp4j.jsonrpc</artifactId>
-        <version>1.0.0</version>
-      </dependency>
-      <dependency>
-        <groupId>org.eclipse.xtext</groupId>
-        <artifactId>org.eclipse.xtext</artifactId>
-        <version>2.45.0</version>
-      </dependency>
-      <dependency>
-        <groupId>org.eclipse.xtext</groupId>
-        <artifactId>org.eclipse.xtext.common.types</artifactId>
-        <version>2.45.0</version>
-      </dependency>
-      <dependency>
-        <groupId>org.eclipse.xtext</groupId>
-        <artifactId>org.eclipse.xtext.ide</artifactId>
-        <version>2.45.0</version>
-      </dependency>
-      <dependency>
-        <groupId>org.eclipse.xtext</groupId>
-        <artifactId>org.eclipse.xtext.util</artifactId>
-        <version>2.45.0</version>
-      </dependency>
-      <dependency>
-        <groupId>org.eclipse.xtext</groupId>
-        <artifactId>org.eclipse.xtext.xbase</artifactId>
-        <version>2.45.0</version>
-      </dependency>
-      <dependency>
-        <groupId>org.eclipse.xtext</groupId>
-        <artifactId>org.eclipse.xtext.xbase.ide</artifactId>
-        <version>2.45.0</version>
-      </dependency>
-      <dependency>
-        <groupId>org.eclipse.xtext</groupId>
-        <artifactId>org.eclipse.xtext.xbase.lib</artifactId>
-        <version>2.45.0</version>
-      </dependency>
-      <!-- compile scope in the modules that use it: provided would give dependent projects compiler warnings -->
-      <dependency>
-        <groupId>org.jetbrains</groupId>
-        <artifactId>annotations</artifactId>
-        <version>26.1.0</version>
-      </dependency>
-      <dependency>
-        <groupId>org.jspecify</groupId>
-        <artifactId>jspecify</artifactId>
-        <version>1.0.1</version>
-      </dependency>
-      <dependency>
-        <groupId>org.junit</groupId>
-        <artifactId>junit-bom</artifactId>
-        <version>6.1.3</version>
-        <type>pom</type>
-        <scope>import</scope>
       </dependency>
       <dependency>
         <groupId>tools.vitruv</groupId>
