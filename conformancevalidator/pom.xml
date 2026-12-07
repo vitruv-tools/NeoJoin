@@ -38,6 +38,7 @@
       <artifactId>guava</artifactId>
       <scope>runtime</scope>
     </dependency>
+
     <!-- only needed to load the .ecore case-study files from disk in the integration test -->
     <dependency>
       <groupId>org.eclipse.emf</groupId>
