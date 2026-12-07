@@ -204,6 +204,10 @@ jobs:
         server-id: central
         server-username: CENTRAL_USERNAME
         server-password: CENTRAL_PASSWORD
+        # Maven 3.10 sends the credentials of a server only to the origins it can link to the server's id. For the id
+        # central it only knows repo.maven.apache.org, so the origin of the snapshot repository is declared here.
+        mvn-server-repository-origins: |
+          central:https://central.sonatype.com
         gpg-private-key: ${{ secrets.OSSRH_GPG_SECRET_KEY }}
         gpg-passphrase: MAVEN_GPG_PASSPHRASE
 
