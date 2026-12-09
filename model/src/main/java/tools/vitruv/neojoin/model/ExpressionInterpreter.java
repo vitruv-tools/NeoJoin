@@ -33,6 +33,6 @@ public interface ExpressionInterpreter {
      * @return {@link Result.Success} with the returned value if execution was successful,
      *     or {@link Result.Failure} with the thrown exception otherwise
      */
-    Result<@Nullable Object> evaluate(XExpression expression, IEvaluationContext context);
+    Result<@Nullable Object, Throwable> evaluate(XExpression expression, IEvaluationContext context);
 
 }

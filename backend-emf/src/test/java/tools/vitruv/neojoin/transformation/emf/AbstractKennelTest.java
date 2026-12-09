@@ -30,7 +30,7 @@ public abstract class AbstractKennelTest extends AbstractTransformationTest impl
         return List.of("/instances/kennel.xmi");
     }
 
-    protected EObject transform(String query) {
+    protected EObject transform(String query) throws TransformatorException {
         return internalTransform("""
             export package to "http://example.com"
 

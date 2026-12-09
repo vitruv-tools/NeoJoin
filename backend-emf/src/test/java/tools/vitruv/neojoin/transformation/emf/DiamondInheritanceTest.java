@@ -14,7 +14,7 @@ public class DiamondInheritanceTest extends AbstractKennelTest {
      * The overriding expression determines the value.
      */
     @Test
-    void overridingFeatureOfDiamondIsEvaluated() {
+    void overridingFeatureOfDiamondIsEvaluated() throws TransformatorException {
         var result = transform("""
             abstract A {
                 name: EString

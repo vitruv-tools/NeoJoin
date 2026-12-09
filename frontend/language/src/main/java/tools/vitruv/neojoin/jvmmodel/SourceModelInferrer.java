@@ -17,9 +17,11 @@ import tools.vitruv.neojoin.common.EMFUtils;
 import java.util.List;
 import java.util.Set;
 import java.util.function.Consumer;
+import java.util.stream.Stream;
 
 import static tools.vitruv.neojoin.common.Assertions.check;
 import static tools.vitruv.neojoin.common.Assertions.fail;
+import static tools.vitruv.neojoin.common.Utils.iter;
 
 /**
  * Generate a jvm model for all available source meta-models to allow Xbase expressions to reference their attributes.
@@ -59,8 +61,16 @@ public class SourceModelInferrer {
         }
 
         for (var pack : packages) {
-            forEachClassIn(pack, this::populateClass);
+            for (var clazz : iter(getClasses(pack))) {
+                populateClass(clazz);
+            }
         }
+    }
+
+    private Stream<EClass> getClasses(EPackage pack) {
+        return pack.getEClassifiers().stream()
+            .filter(EClass.class::isInstance)
+            .map(EClass.class::cast);
     }
 
     private void forEachClassIn(EPackage pack, Consumer<EClass> consumer) {
@@ -145,6 +155,7 @@ public class SourceModelInferrer {
                 enumType != null,
                 () -> "unknown attribute type '%s' in %s".formatted(attr.getEAttributeType(), getPackageUri(attr))
             );
+
             return references.typeRef(enumType);
         } else {
             var type = attr.getEAttributeType().getInstanceClass();

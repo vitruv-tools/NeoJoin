@@ -11,7 +11,7 @@ import static tools.vitruv.neojoin.transformation.emf.InstanceModelAssertions.as
 class FromExtendsTest extends AbstractKennelTest {
 
     @Test
-    void fromSelectsDirectInstancesAndFromExtendsAlsoInstancesOfSubClasses() {
+    void fromSelectsDirectInstancesAndFromExtendsAlsoInstancesOfSubClasses() throws TransformatorException {
         var result = transform("""
             from Dog d
             create Direct {
@@ -46,7 +46,7 @@ class FromExtendsTest extends AbstractKennelTest {
     }
 
     @Test
-    void joinExtendsSelectsInstancesOfSubClasses() {
+    void joinExtendsSelectsInstancesOfSubClasses() throws TransformatorException {
         var result = transform("""
             from Kennel k
             join extends Animal a
@@ -68,7 +68,7 @@ class FromExtendsTest extends AbstractKennelTest {
      * their breed.
      */
     @Test
-    void implicitCopyOfSubClassInstancesIncludesInheritedSourceFeatures() {
+    void implicitCopyOfSubClassInstancesIncludesInheritedSourceFeatures() throws TransformatorException {
         var result = transform("""
             from extends Dog
             create

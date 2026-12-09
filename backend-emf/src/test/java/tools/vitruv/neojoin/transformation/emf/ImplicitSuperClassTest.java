@@ -17,7 +17,7 @@ class ImplicitSuperClassTest extends AbstractKennelTest {
      * exactly one of them, because implicit classes select only direct instances, so all references can be resolved.
      */
     @Test
-    void instancesOfImplicitClassesOfSourceHierarchyAreTransformedOnce() {
+    void instancesOfImplicitClassesOfSourceHierarchyAreTransformedOnce() throws TransformatorException {
         var result = transform("""
             from Kennel create
             """);
@@ -37,7 +37,7 @@ class ImplicitSuperClassTest extends AbstractKennelTest {
      * requires the super class links.
      */
     @Test
-    void referenceTypedWithAbstractClassResolvesToInstancesOfImplicitSubClasses() {
+    void referenceTypedWithAbstractClassResolvesToInstancesOfImplicitSubClasses() throws TransformatorException {
         var result = transform("""
             from Kennel k
             create KennelT {
@@ -93,7 +93,7 @@ class ImplicitSuperClassTest extends AbstractKennelTest {
      * and Puppy extend it and the reference {@code animals} resolves to their instances.
      */
     @Test
-    void implicitClassesExtendExplicitAbstractClassOfSameName() {
+    void implicitClassesExtendExplicitAbstractClassOfSameName() throws TransformatorException {
         var result = transform("""
             abstract Animal {
                 name: EString [1]
@@ -131,7 +131,7 @@ class ImplicitSuperClassTest extends AbstractKennelTest {
      * Animal) points to Pet instances.
      */
     @Test
-    void referenceToClassSelectedWithFromExtendsResolvesToItsInstances() {
+    void referenceToClassSelectedWithFromExtendsResolvesToItsInstances() throws TransformatorException {
         var result = transform("""
             from extends Animal
             create Pet {

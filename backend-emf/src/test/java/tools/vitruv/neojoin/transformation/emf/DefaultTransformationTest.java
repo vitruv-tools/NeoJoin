@@ -18,11 +18,11 @@ public abstract class DefaultTransformationTest extends AbstractTransformationTe
         return List.of("/instances/restaurants.xmi", "/instances/reviews.xmi", "/instances/type-casts.xmi");
     }
 
-    protected EObject transform(String query) {
+    protected EObject transform(String query) throws TransformatorException {
         return transform(query, Map.of());
     }
 
-    protected EObject transform(String query, Map<String, Object> parameters) {
+    protected EObject transform(String query, Map<String, Object> parameters) throws TransformatorException {
         return internalTransform("""
             export package to "http://example.com"
 

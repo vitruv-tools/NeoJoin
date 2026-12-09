@@ -27,7 +27,7 @@ class ParameterResolver {
         List<AQRParameter> aqrParams,
         Map<String, String> inputParams,
         EPackage.Registry registry
-    ) {
+    ) throws ParameterResolutionException {
         if (aqrParams.isEmpty()) {
             return Map.of();
         }
@@ -56,7 +56,7 @@ class ParameterResolver {
         return result;
     }
 
-    private static Object getTypedParameter(String raw, EDataType type) {
+    private static Object getTypedParameter(String raw, EDataType type) throws ParameterResolutionException {
         var cls = type.getInstanceClass();
         if (cls == String.class) {
             return raw;
@@ -87,7 +87,10 @@ class ParameterResolver {
         );
     }
 
-    private static EObject loadEClassParameter(String xmiPath, EClass expectedType, EPackage.Registry registry) {
+    private static EObject loadEClassParameter(
+            String xmiPath,
+            EClass expectedType,
+            EPackage.Registry registry) throws ParameterResolutionException {
         var resource = loadXmiResource(xmiPath, registry);
 
         if (resource.getContents().isEmpty()) {
@@ -112,7 +115,7 @@ class ParameterResolver {
         String xmiPath,
         EClass expectedType,
         EPackage.Registry registry
-    ) {
+    )  throws ParameterResolutionException {
         var resource = loadXmiResource(xmiPath, registry);
 
         var matches = resource.getContents().stream()
@@ -128,7 +131,9 @@ class ParameterResolver {
         return matches;
     }
 
-    private static Resource loadXmiResource(String xmiPath, EPackage.Registry registry) {
+    private static Resource loadXmiResource(
+            String xmiPath,
+            EPackage.Registry registry) throws ParameterResolutionException {
         var resourceSet = EMFUtils.createResourceSet(registry);
         try {
             return resourceSet.getResource(URI.createFileURI(xmiPath), true);

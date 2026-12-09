@@ -7,7 +7,7 @@ import static tools.vitruv.neojoin.transformation.emf.InstanceModelAssertions.as
 public class EnumTest extends DefaultTransformationTest {
 
     @Test
-    void enumLiteral() {
+    void enumLiteral() throws TransformatorException {
         var result = transform("""
             from Food f
             create Food {
@@ -37,9 +37,9 @@ public class EnumTest extends DefaultTransformationTest {
             )
             .hasNoMoreInstances();
     }
-    
+
     @Test
-    void enumName() {
+    void enumName() throws TransformatorException {
         var result = transform("""
             from Food f
             create Food {
@@ -71,7 +71,7 @@ public class EnumTest extends DefaultTransformationTest {
     }
 
     @Test
-    void enumValue() {
+    void enumValue() throws TransformatorException {
         var result = transform("""
             from Food f
             create Food {

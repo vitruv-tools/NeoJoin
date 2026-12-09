@@ -7,7 +7,7 @@ import static tools.vitruv.neojoin.transformation.emf.InstanceModelAssertions.as
 public class GroupingTest extends DefaultTransformationTest {
 
     @Test
-    void allIntoOne() {
+    void allIntoOne() throws TransformatorException {
         var result = transform("""
             from Food f
             group by true
@@ -29,7 +29,7 @@ public class GroupingTest extends DefaultTransformationTest {
     }
 
     @Test
-    void multipleConditionsBeforeGrouping() {
+    void multipleConditionsBeforeGrouping() throws TransformatorException {
         var result = transform("""
             from Food f
             where f.name != "Fanta"
@@ -46,7 +46,7 @@ public class GroupingTest extends DefaultTransformationTest {
     }
 
     @Test
-    void multipleResults() {
+    void multipleResults() throws TransformatorException {
         var result = transform("""
             from Food f
             group by f.price < 6
@@ -76,7 +76,7 @@ public class GroupingTest extends DefaultTransformationTest {
     }
 
     @Test
-    void extensions() {
+    void extensions() throws TransformatorException {
         var result = transform("""
             from Restaurant r
             left join Food f

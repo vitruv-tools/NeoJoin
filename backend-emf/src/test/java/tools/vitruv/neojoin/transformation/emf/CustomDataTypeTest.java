@@ -7,7 +7,7 @@ import static tools.vitruv.neojoin.transformation.emf.InstanceModelAssertions.as
 public class CustomDataTypeTest extends DefaultTransformationTest {
 
     @Test
-    void copyDataType() {
+    void copyDataType() throws TransformatorException {
         var result = transform("""
             from Restaurant r create {
                 r.name
@@ -32,7 +32,7 @@ public class CustomDataTypeTest extends DefaultTransformationTest {
     }
 
     @Test
-    void copyEnum() {
+    void copyEnum() throws TransformatorException {
         var result = transform("""
             from Food f create {
                 f.name

@@ -17,6 +17,7 @@ import org.eclipse.xtext.common.types.JvmType;
 import org.eclipse.xtext.common.types.JvmVoid;
 import org.eclipse.xtext.common.types.util.TypeReferences;
 import org.eclipse.xtext.conversion.IValueConverterService;
+import org.eclipse.xtext.naming.QualifiedName;
 import org.eclipse.xtext.util.CancelIndicator;
 import org.eclipse.xtext.util.OnChangeEvictingCache;
 import org.eclipse.xtext.xbase.XAbstractFeatureCall;
@@ -33,6 +34,7 @@ import tools.vitruv.neojoin.common.Result;
 import tools.vitruv.neojoin.model.ExpressionInterpreter;
 
 import java.util.Collections;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -86,7 +88,7 @@ public class ExpressionHelper implements ExpressionInterpreter {
     private Interpreter interpreter;
 
     @Override
-    public Result<@Nullable Object> evaluate(XExpression expression, IEvaluationContext context) {
+    public Result<@Nullable Object, Throwable> evaluate(XExpression expression, IEvaluationContext context) {
         IEvaluationResult result = interpreter.evaluate(expression, context, CancelIndicator.NullImpl);
         if (result.getException() != null) {
             return new Result.Failure<>(result.getException());
