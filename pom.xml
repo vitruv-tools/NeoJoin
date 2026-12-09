@@ -84,7 +84,7 @@
       <dependency>
         <groupId>tools.vitruv</groupId>
         <artifactId>tools.vitruv.change.p2wrappers.emfcompare</artifactId>
-        <version>4.0.1</version>
+        <version>4.0.2</version>
       </dependency>
     </dependencies>
   </dependencyManagement>
