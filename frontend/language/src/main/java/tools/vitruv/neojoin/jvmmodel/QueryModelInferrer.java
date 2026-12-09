@@ -204,12 +204,8 @@ public class QueryModelInferrer {
      * @return lambda that creates parameters
      */
     private Consumer<JvmOperation> paramsForSource(@Nullable Source source, boolean isGrouping, @Nullable From limit) {
-        if (source == null) {
-            return op -> {};
-        }
-
         return op -> {
-            if (AstUtils.getAllFroms(source).count() <= 1 && source.getFrom().getAlias() == null) {
+            if (AstUtils.getAllFroms(source).count() == 1 && source.getFrom().getAlias() == null) {
                 addFromAliasToParameters(op, source.getFrom(), IFeatureNames.IT.toString(), isGrouping);
             }
 
