@@ -20,6 +20,9 @@ public class PlantUMLBuilder {
                     FontStyle: bold
                 }
             }
+            legend {
+                BackGroundColor transparent
+            }
         </style>""".stripIndent();
 
     private static final String OrthogonalArrows = "skinparam linetype ortho";
@@ -27,6 +30,7 @@ public class PlantUMLBuilder {
     private static final String ReferenceContainment = "*-->";
     private static final String ReferenceInheritanceUpwards = "-up-|>";
     private static final String ArrowSourceClass = ".down.>";
+    private static final String LegendHeadlineFormat = "**%s:**";
 
     private final StringBuilder out = new StringBuilder();
 
@@ -69,6 +73,17 @@ public class PlantUMLBuilder {
         appendln(prefix, " {");
         content.run();
         appendln("}");
+    }
+
+    public void legend(String headline, String position, Runnable content) {
+        appendln(position.isEmpty() ? "legend" : "legend " + position);
+
+        if (!headline.isEmpty()) {
+            appendln(LegendHeadlineFormat.formatted(headline));
+        }
+
+        content.run();
+        appendln("endlegend");
     }
 
     /**
@@ -147,5 +162,4 @@ public class PlantUMLBuilder {
             default -> Integer.toString(upperBound);
         };
     }
-
 }
