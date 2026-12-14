@@ -192,12 +192,23 @@ public class Main implements Callable<Integer> {
             var targetInstanceModel = new Transformator(
                 setup.getExpressionHelper(),
                 aqr,
-                targetMetaModel.pack(), 
+                targetMetaModel.pack(),
                 inputModels,
                 paramValues
             ).transform();
+
+            var diagnostics = validateInstanceModel(targetInstanceModel);
+            var severity = diagnosticsSeverity(diagnostics);
+            if (severity >= Diagnostic.WARNING) {
+                System.err.println("[WARNING] Generated instance model failed validation:");
+            }
+            printDiagnostics(diagnostics);
+
+            if (severity == Diagnostic.ERROR) {
+                return 4;
+            }
+
             EMFUtils.save(getOutputURI(transform.output, "xmi"), targetInstanceModel);
-            validateInstanceModel(targetInstanceModel);
         }
 
         return 0;
@@ -251,19 +262,32 @@ public class Main implements Callable<Integer> {
      *
      * @param instanceModel the instance model to validate
      */
-    private void validateInstanceModel(EObject instanceModel) {
+    private List<Diagnostic> validateInstanceModel(EObject instanceModel) {
         var rootDiagnostic = Diagnostician.INSTANCE.validate(instanceModel);
         if (rootDiagnostic.getSeverity() == Diagnostic.OK) {
-            return;
+            return List.of();
         }
 
-        System.err.println("[WARNING] Generated instance model failed validation:");
-        for (var diagnostic : rootDiagnostic.getChildren()) {
+        return rootDiagnostic.getChildren().stream()
+            .filter(diagnostic -> diagnostic.getSeverity() != Diagnostic.OK)
+            .toList();
+    }
+
+    private int diagnosticsSeverity(List<Diagnostic> diagnostics) {
+        return diagnostics.stream()
+            .mapToInt(diagnostic -> diagnostic.getSeverity())
+            .max()
+            .orElse(Diagnostic.OK);
+    }
+
+    private void printDiagnostics(List<Diagnostic> diagnostics) {
+        for (var diagnostic : diagnostics) {
             if (diagnostic.getSeverity() != Diagnostic.OK) {
                 System.err.printf(SEVERITY_LINE_FORMAT, getSeverityString(diagnostic), diagnostic.getMessage());
             }
         }
     }
+
 
     private String getSeverityString(Diagnostic diagnostic) {
         return switch (diagnostic.getSeverity()) {
