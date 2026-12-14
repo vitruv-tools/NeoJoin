@@ -27,6 +27,8 @@ import tools.vitruv.neojoin.transformation.emf.TransformatorException;
 import tools.vitruv.neojoin.common.EMFUtils;
 import tools.vitruv.neojoin.common.Utils;
 
+import static tools.vitruv.neojoin.common.Assertions.fail;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -108,8 +110,10 @@ public class Main implements Callable<Integer> {
             return execute();
         } catch (ParameterResolutionException e) {
             printError(e.getMessage());
+            return 1;
         } catch (IllegalArgumentException ex) {
             printError("%s", ex.getMessage());
+            return 6;
         } catch (TransformatorException e) {
             var source = e.getSourceElement();
             if (source != null) {
@@ -117,13 +121,14 @@ public class Main implements Callable<Integer> {
             } else {
                 printError(e.getMessage());
             }
+            return 4;
         } catch (IOException e) {
             printError("Failed to write output: %s", e.getMessage());
+            return 5;
         } catch (WrappedException e) {
             printError("Failed to read input model: %s", e.getMessage());
+            return 5;
         }
-
-        return 1;
     }
 
     /**
