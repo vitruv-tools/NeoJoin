@@ -1,0 +1,33 @@
+export dealerview to "http://vitruv.tools/models/dealerview"
+
+import "http://vitruv.tools/models/cardealer" as sales
+import "http://vitruv.tools/models/carengineering" as engineering
+import "http://vitruv.tools/models/carservice" as service
+
+from sales.Car c
+join engineering.Car e
+    on c.productNumber == e.serialNumber
+create DealerCar {
+    c.productNumber
+    c.model
+    c.price
+    color = c.colour
+    consumption = e.fuelConsumption
+    priceWithTax := c.price * 1.19
+    e.engine
+}
+
+from engineering.Engine
+create EngineInfo
+
+from sales.Car c
+join engineering.Car e
+    on c.productNumber == e.serialNumber
+left join service.ServiceRecord s
+    with e using serialNumber
+group by c
+create ServiceSummary {
+    productNumber := c.same[ it.productNumber ]
+    numServices := s.filterNull.size
+    totalCost := s.filterNull.sum[ it.cost ]
+}
