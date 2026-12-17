@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<carservice:Workshop
+    xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:carservice="http://vitruv.tools/models/carservice">
+  <records serialNumber="C-001" mileage="15000" cost="240.0"/>
+  <records serialNumber="C-001" mileage="30000" cost="410.0"/>
+  <records serialNumber="C-003" mileage="20000" cost="180.0"/>
+</carservice:Workshop>

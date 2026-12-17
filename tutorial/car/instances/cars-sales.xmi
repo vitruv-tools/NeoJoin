@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<cardealer:Dealership
+    xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:cardealer="http://vitruv.tools/models/cardealer">
+  <cars productNumber="C-001" model="Avanto" price="32000.0" colour="red"/>
+  <cars productNumber="C-002" model="Avanto" price="34500.0" colour="blue"/>
+  <cars productNumber="C-003" model="Volta" price="45900.0" colour="black"/>
+  <cars productNumber="C-004" model="Compacto" price="21900.0" colour="white"/>
+</cardealer:Dealership>
