@@ -27,6 +27,8 @@ import tools.vitruv.neojoin.transformation.emf.TransformatorException;
 import tools.vitruv.neojoin.common.EMFUtils;
 import tools.vitruv.neojoin.common.Utils;
 
+import static tools.vitruv.neojoin.common.Assertions.fail;
+
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -108,8 +110,10 @@ public class Main implements Callable<Integer> {
             return execute();
         } catch (ParameterResolutionException e) {
             printError(e.getMessage());
+            return 1;
         } catch (IllegalArgumentException ex) {
             printError("%s", ex.getMessage());
+            return 6;
         } catch (TransformatorException e) {
             var source = e.getSourceElement();
             if (source != null) {
@@ -117,13 +121,14 @@ public class Main implements Callable<Integer> {
             } else {
                 printError(e.getMessage());
             }
+            return 4;
         } catch (IOException e) {
             printError("Failed to write output: %s", e.getMessage());
+            return 5;
         } catch (WrappedException e) {
             printError("Failed to read input model: %s", e.getMessage());
+            return 5;
         }
-
-        return 1;
     }
 
     /**
@@ -192,12 +197,23 @@ public class Main implements Callable<Integer> {
             var targetInstanceModel = new Transformator(
                 setup.getExpressionHelper(),
                 aqr,
-                targetMetaModel.pack(), 
+                targetMetaModel.pack(),
                 inputModels,
                 paramValues
             ).transform();
+
+            var diagnostics = validateInstanceModel(targetInstanceModel);
+            var severity = diagnosticsSeverity(diagnostics);
+            if (severity >= Diagnostic.WARNING) {
+                System.err.println("[WARNING] Generated instance model failed validation:");
+            }
+            printDiagnostics(diagnostics);
+
+            if (severity == Diagnostic.ERROR) {
+                return 4;
+            }
+
             EMFUtils.save(getOutputURI(transform.output, "xmi"), targetInstanceModel);
-            validateInstanceModel(targetInstanceModel);
         }
 
         return 0;
@@ -251,19 +267,32 @@ public class Main implements Callable<Integer> {
      *
      * @param instanceModel the instance model to validate
      */
-    private void validateInstanceModel(EObject instanceModel) {
+    private List<Diagnostic> validateInstanceModel(EObject instanceModel) {
         var rootDiagnostic = Diagnostician.INSTANCE.validate(instanceModel);
         if (rootDiagnostic.getSeverity() == Diagnostic.OK) {
-            return;
+            return List.of();
         }
 
-        System.err.println("[WARNING] Generated instance model failed validation:");
-        for (var diagnostic : rootDiagnostic.getChildren()) {
+        return rootDiagnostic.getChildren().stream()
+            .filter(diagnostic -> diagnostic.getSeverity() != Diagnostic.OK)
+            .toList();
+    }
+
+    private int diagnosticsSeverity(List<Diagnostic> diagnostics) {
+        return diagnostics.stream()
+            .mapToInt(diagnostic -> diagnostic.getSeverity())
+            .max()
+            .orElse(Diagnostic.OK);
+    }
+
+    private void printDiagnostics(List<Diagnostic> diagnostics) {
+        for (var diagnostic : diagnostics) {
             if (diagnostic.getSeverity() != Diagnostic.OK) {
                 System.err.printf(SEVERITY_LINE_FORMAT, getSeverityString(diagnostic), diagnostic.getMessage());
             }
         }
     }
+
 
     private String getSeverityString(Diagnostic diagnostic) {
         return switch (diagnostic.getSeverity()) {
