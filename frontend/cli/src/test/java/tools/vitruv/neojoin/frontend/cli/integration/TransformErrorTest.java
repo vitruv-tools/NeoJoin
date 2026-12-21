@@ -43,7 +43,7 @@ class TransformErrorTest {
 
         var result = transform(query, getResource(Utils.INSTANCES), directory.resolve("out.xmi"));
 
-        assertEquals(1, result.exitCode());
+        assertEquals(4, result.exitCode());
         assertTrue(
             result.err().contains("[ERROR] Failed to transform models: error during expression evaluation"),
             result.err()
