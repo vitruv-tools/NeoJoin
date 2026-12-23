@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<carengineering:EngineeringDB
+    xmi:version="2.0"
+    xmlns:xmi="http://www.omg.org/XMI"
+    xmlns:carengineering="http://vitruv.tools/models/carengineering">
+  <cars serialNumber="C-001" fuelConsumption="6.2" engine="//@engines.0"/>
+  <cars serialNumber="C-002" fuelConsumption="6.5" engine="//@engines.0"/>
+  <cars serialNumber="C-003" fuelConsumption="17.8" engine="//@engines.1"/>
+  <engines code="P110" power="110"/>
+  <engines code="E150" power="150" fuelType="ELECTRIC"/>
+</carengineering:EngineeringDB>

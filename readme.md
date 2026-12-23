@@ -335,6 +335,7 @@ The rules and their categories are documented in [Conformance Validation](docs/c
 
 ## Documentation
 
+* [Tutorial](tutorial/readme.md) introduces NeoJoin step by step: the setup of the VS Code extension and the CLI, the background, and two example queries with their models.
 * [Architecture](docs/architecture.md) describes the components, the backends, the language server and how models are loaded.
 * [Development](docs/development.md) describes the build, module constraints, conventions, CI, dependencies and related repositories.
 * [Testing](docs/testing.md) describes the test conventions of each module.
